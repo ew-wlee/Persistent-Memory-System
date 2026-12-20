@@ -1,12 +1,27 @@
-PMS 0.2 | Windows x64 local build
+PMS 0.2 | Windows x64 | MIT for original project code (see LICENSE)
 
-SQLite 3.49.1 https://www.sqlite.org/
-sqlite-vec v0.1.6 https://github.com/asg017/sqlite-vec
-nlohmann/json v3.11.3 https://github.com/nlohmann/json
-LLVM MinGW 20250613 https://github.com/mstorsjo/llvm-mingw
-ONNX Runtime 1.21.0 https://github.com/microsoft/onnxruntime
-BGE-small-zh-v1.5 https://huggingface.co/BAAI/bge-small-zh-v1.5
-ONNX FP32 and WordPiece vocabulary https://huggingface.co/Xenova/bge-small-zh-v1.5
+Third-party components retain their own terms. Paths below are relative to
+the installed notices directory. No model or third-party binary is in Git.
+
+SQLite 3.49.1 | public domain | https://www.sqlite.org/copyright.html
+sqlite-vec v0.1.6 | MIT | vec.LICENSE | https://github.com/asg017/sqlite-vec
+nlohmann/json v3.11.3 | MIT | json.LICENSE | https://github.com/nlohmann/json
+ONNX Runtime 1.21.0 | MIT | onnxruntime/LICENSE and ThirdPartyNotices.txt
+  https://github.com/microsoft/onnxruntime
+LLVM MinGW 20250613 | LLVM Apache 2.0 with LLVM exceptions | LICENSE.TXT
+  MinGW-w64 runtime terms and notices in mingw-w64/COPYING*
+  https://github.com/mstorsjo/llvm-mingw
+
+Local model downloaded at build time
+  BGE-small-zh-v1.5 | MIT per the original BAAI model card
+  https://huggingface.co/BAAI/bge-small-zh-v1.5
+  ONNX FP32 conversion and WordPiece vocabulary
+  https://huggingface.co/Xenova/bge-small-zh-v1.5
+  Check the upstream artifact terms and notices before redistributing weights.
+
+Build tools (not installed with PMS)
+  CMake 3.31.6 | https://cmake.org/licensing/
+  Ninja 1.12.1 | https://github.com/ninja-build/ninja/blob/v1.12.1/COPYING
 
 See dependencies.lock in the source tree for artifact URLs and SHA-256.
 Run pms.exe --help in PowerShell. Keep the model folder next to pms.exe.
