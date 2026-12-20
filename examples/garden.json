@@ -1,0 +1,39 @@
+{
+  "format": "pms-handoff/1",
+  "project": "garden-demo",
+  "seed_records": [
+    {
+      "project": "garden-demo",
+      "id": "F1",
+      "revision": 1,
+      "kind": "note",
+      "text": "周日的花艺课因降雨移到玻璃温室。",
+      "source": "fictional-example",
+      "source_ref": "demo",
+      "status": "active",
+      "visibility": "private"
+    },
+    {
+      "project": "garden-demo",
+      "id": "F2",
+      "revision": 1,
+      "kind": "note",
+      "text": "报名费通过现场刷卡支付。",
+      "source": "fictional-example",
+      "source_ref": "demo",
+      "status": "active",
+      "visibility": "private"
+    },
+    {
+      "project": "garden-demo",
+      "id": "F3",
+      "revision": 1,
+      "kind": "state",
+      "text": "可能需要自带花盆，尚未核实。",
+      "source": "fictional-example",
+      "source_ref": "demo",
+      "status": "proposed",
+      "visibility": "private"
+    }
+  ]
+}

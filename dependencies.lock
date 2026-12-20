@@ -1,0 +1,11 @@
+D163CD3AB4959B0A53FA8988F2DDBD2E6C501658201E6A154386BAD9DBE4F836 cmake.zip https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-windows-x86_64.zip
+45145C035D9246E1DE16F1873AA9AFA863D93909F4A8F363E2EB38A04031D3C3 llvm.zip https://github.com/mstorsjo/llvm-mingw/releases/download/20250613/llvm-mingw-20250613-ucrt-x86_64.zip
+F550FEC705B6D6FF58F2DB3C374C2277A37691678D6ABA463ADCBB129108467A ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
+5C07BB2805CD666DDA75FA9BFA60E75F2F90D478B952298DD9D55C00740D81BF ort.zip https://github.com/microsoft/onnxruntime/releases/download/v1.21.0/onnxruntime-win-x64-1.21.0.zip
+6CEBD1D8403FC58C30E93939B246F3E6E58D0765A5CD50546F16C00FD805D2C3 sqlite.zip https://www.sqlite.org/2025/sqlite-amalgamation-3490100.zip
+0664B8C3C3FA5C53D0C9182DE20C5206CCE74038BDFBCD77E37366E988D11DBA vec.zip https://github.com/asg017/sqlite-vec/releases/download/v0.1.6/sqlite-vec-0.1.6-amalgamation.zip
+9BEA4C8066EF4A1C206B2BE5A36302F8926F7FDC6087AF5D20B417D0CF103EA6 json.hpp https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp
+45BBAC6B341C319ADC98A532532882E91A9CEFC0329AA57BAC9AE761C27B291C vocab.txt https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/vocab.txt
+69A0B846F4F116B5E6AABF9546EA6754D02264F3211A13A1BD69B31B8040749A model.onnx https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model.onnx
+86B998C792894CCB911A1CB7994F7A9652894E7A094C0B5E45BE2F553F45CF14 json.LICENSE https://raw.githubusercontent.com/nlohmann/json/v3.11.3/LICENSE.MIT
+6CE72BBE12D975BD5286E5AB0A064C069693300C47BCCBC57BEC18485F1621EA vec.LICENSE https://raw.githubusercontent.com/asg017/sqlite-vec/v0.1.6/LICENSE-MIT
