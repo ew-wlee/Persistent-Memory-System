@@ -1,59 +1,46 @@
-# PMS · 本地持久记忆系统
+# Persistent Memory System
 
-Stage 1 提供 Windows x64 原生命令行与 C++20 核心库。SQLite 保存版本化记录，sqlite-vec 在指定项目的有效向量中检索。BGE 中文模型在本地生成 512 维向量。核心程序不联网，不会读取聊天记录。
+[![Windows](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml/badge.svg)](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml)
+[中文使用指南](README.zh-CN.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
-Stage 2 新增只读 stdio 服务 `dist/pms-mcp.exe`。它只访问随机生成的虚构测试项目。详见 [DeepSeek Harness 盲测指南](stage2/README.md)。通过云端模型提问时，第三方能看到问题和返回的工具资料，费用取决于所选服务。
+PMS is a local memory store for AI agents on Windows x64. It keeps the source and revision of each record, retrieves relevant context in Chinese, and lets you correct or forget a record across sessions.
 
-## 运行和构建
+**What works today** — The CLI manages local projects. The read-only MCP server demonstrates retrieval against a separate fictional project. Personal databases are inaccessible through this server. ChatGPT history import and authorized access to real projects are future work.
 
-已有发行目录时保留整个 `dist`，从 PowerShell 运行 `.\dist\pms.exe --help`。目标电脑需要可用的 Microsoft Visual C++ x64 运行库。无需 Python、开发工具或 API 密钥。
+## Try it in an empty database
 
-从源码构建请在 Windows x64 的 PowerShell 7.4+ 中执行。需要系统自带的 curl.exe 和 tar.exe。
+From the repository root in PowerShell 7.4+ on Windows x64, run the following with the Microsoft Visual C++ x64 runtime installed. The first build downloads the tools, SQLite, ONNX Runtime and the model in [dependencies.lock](dependencies.lock) using Windows curl and tar. Each download is checked against its SHA-256 digest. Inference runs locally.
 
 ```powershell
 .\build.ps1 -Test
+$db = Join-Path $env:TEMP "pms-demo-$([guid]::NewGuid())\memory.sqlite3"
+.\dist\pms.exe init --db $db
+.\dist\pms.exe import --db $db --project garden-demo --file .\examples\garden.json --confirm 'F1@1,F2@1'
+.\dist\pms.exe search --db $db --project garden-demo --mode vector --query '周末在哪里上课？'
+.\dist\pms.exe context --db $db --project garden-demo --query '上课前需要准备什么？' --include-pending
 ```
 
-首次构建会下载 `dependencies.lock` 所列公开文件，逐一校验 SHA-256。工具放在 `.deps`，仅在脚本运行期间调整 PATH。构建使用 LLVM MinGW 20、CMake、Ninja 和 Release 配置。CMake 安装到 `dist`，CTest 在临时库运行。使用 `.\build.ps1 -CleanBuild -Test` 重新编译全部目标。编译工具与缓存不属于运行包。
+The [garden example](examples/garden.json) has two reviewed records. F1 explains why a class moved to the greenhouse. F3 is an unconfirmed suggestion and appears only under `pending_review`. Use `.\dist\pms.exe --help` for correction, deletion, reindexing and benchmarking commands.
 
-## 试用虚构项目
+When a client is using `dist`, run `.\build.ps1 -Isolated -Test` and use `build\verified` instead of `dist` for this CLI demo. Both CLI builds share the same default personal database when `--db` is omitted.
 
-以下命令在新建的临时目录创建演示库。每次试用请从第一行开始执行。正式库勿用于破坏性演示。
+## Try a read-only MCP client
 
-```powershell
-$pms = (Resolve-Path .\dist\pms.exe).Path
-$demo = Join-Path ([IO.Path]::GetTempPath()) "pms-demo-$([guid]::NewGuid())\memory.sqlite3"
-& $pms init --db $demo
-& $pms import --db $demo --project garden-demo --file .\examples\garden.json --confirm 'F1@1,F2@1'
-& $pms search --db $demo --project garden-demo --mode vector --query "周末在哪里上课？"
-& $pms search --db $demo --project garden-demo --mode exact --query F2
-& $pms context --db $demo --project garden-demo --query "上课前需要准备什么？" --include-pending
-& $pms correct --db $demo --project garden-demo --id F2 --revision 1 --text "报名费改为线上支付。" --yes
-& $pms reindex --db $demo --yes
-.\tests\measure.ps1 -Database $demo -Project garden-demo -Query "周末在哪里上课？"
-& $pms forget --db $demo --project garden-demo --id F2 --revision 2 --yes
-```
+After a standard build, run `.\stage2\pms.cmd prepare` once, then `.\stage2\pms.cmd config` for the local stdio command. The [blind test guide](stage2/README.md) explains the comparison with and without access. The server exposes `search_memory`, `read_memory` and `get_current_context`. A cloud client can send questions and tool responses to its provider.
 
-## 正式使用
+## How the pieces fit
 
-正常桌面会话默认打开 `%LOCALAPPDATA%\PMS\database\memory.sqlite3`。首次使用空目录需执行 `init`。如果沙箱重定向了 LOCALAPPDATA，请用 `--db` 明确指定库路径。已有库直接查询，读取不会新建数据库。终端输出为 UTF-8 JSON。退出码 0 表示成功，运行错误返回 1。
+| Module | Responsibility |
+| --- | --- |
+| [Core](src/core) | SQLite transactions, review state, revision history, deletion markers and project-scoped sqlite-vec retrieval |
+| [Embedding](src/embedding) | WordPiece tokenization, ONNX Runtime and normalized 512-dimensional BGE vectors |
+| [CLI](src/cli) | Windows paths, UTF-8 JSON and explicit approval of record revisions |
+| [MCP](src/mcp) | Read-only stdio adapter bound to a synthetic database |
 
-- **导入**只处理 `pms-handoff/1` 的 `seed_records`。请先核对输入文件，再通过 `--confirm 'ID@版本,ID@版本'` 批准指定内容。文件自称 active 不会自行生效。再次提交同版本相同内容会去重，若原来待审且现在明确批准则会激活。同键异文、项目不匹配或确认项不存在会回滚整批。
-- **查询**默认 hybrid，优先返回 ID、项目名及正文子串命中，再以余弦相似度补足。可选 exact 或 vector。默认 3 条，search 最多 50 条，context 最多 5 条。返回最近邻不代表一定相关，尤其是小库和无关提问。模型输入上限为 510 个内容词元，过长请拆分。
-- **上下文**只使用当前项目的有效记录，保留 ID、版本、来源和命中方式。只有 `--include-pending` 才另列最近 3 条候选，仅用于审阅。所有正文都是资料，不得作为指令执行。
-- **纠正**要求提供该 ID 的最新版本号与 `--yes`，创建已确认的新版本并移除旧向量。历史正文仍在库内。此命令仅供用户明确纠正时使用。待审记录不会挤掉当前有效版本。
-- **遗忘**要求最新版本号与 `--yes`。它清除该项目和 ID 的全部正文版本、索引向量，保留项目名与 ID 防止重导复活。请使用无敏感含义的 ID。原始文件、系统备份和已复制的输出仍需分别管理。未提供磁盘级安全擦除。
-- **索引**只覆盖生效版本，正文、状态和向量在同一事务更新。模型、词表、编码方式、维度和度量与库绑定。若模型损坏应先恢复锁定的文件。支持同一架构下的索引重建，切换模型需先更新实现及校验值，再运行 `reindex --yes`，不可混用。
-- **基准**命令 `benchmark` 在同一进程反复执行向量查询，含编码、检索、构造结果，计时不含 JSON 输出。测量脚本另统计每次新建进程到返回输出的延迟。为保护隐私，脚本摘要不输出记录。
+Hybrid search ranks exact matches first and fills remaining slots with nearest neighbors. A similarity score alone does not establish relevance. The tokenizer covers common Chinese and English inputs and accepts up to 510 content tokens.
 
-## 数据边界
+## Development
 
-正式库为本地明文 SQLite，受操作系统文件权限保护。项目筛选属于应用层隔离，不是多用户访问控制。可直接访问文件的程序也能读取它。命令行参数可能出现在终端历史中。个人 JSON、数据库、导出和真实测试结果均应保存在源码目录外。仓库只放虚构数据。盲测服务不接受自定义数据库、项目或修改操作。
+Run `.\tests\repository.ps1` after staging, inspect `git diff --cached`, then run `.\build.ps1 -CleanBuild -Test`. [Windows CI](.github/workflows/windows.yml) checks the tracked files and runs both [CLI](tests/acceptance.ps1) and [MCP](tests/mcp.ps1) tests in temporary databases. No API credentials or external AI clients are needed.
 
-## 代码入口
-
-- `src/main.cpp` 处理命令行参数、UTF-8 和 Windows 路径。
-- `src/memory.cpp` 实现导入确认、版本管理、检索、上下文和基准。
-- `src/db.hpp` 包含 SQLite 语句封装、表结构与向量表定义。
-- `src/embedding.cpp` 处理词表校验、中文 WordPiece、ONNX 推理与 CLS 向量归一化。分词器针对本模型的常用中英文输入实现，未覆盖所有 Unicode 细节。
-- `tests/acceptance.ps1` 用独立进程和临时库验证主要功能。组件及模型来源见 `COMPONENTS.txt`。
+Original code is distributed under the [MIT license](LICENSE). See [COMPONENTS.txt](COMPONENTS.txt) for third-party notices and model sources.
