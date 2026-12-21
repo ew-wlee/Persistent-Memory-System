@@ -23,3 +23,6 @@ jobs:
       - name: Build and run synthetic CLI and MCP tests
         shell: pwsh
         run: ./build.ps1 -Test
+      - name: Verify a clean Windows package and run the extracted demo
+        shell: pwsh
+        run: ./tests/package.ps1

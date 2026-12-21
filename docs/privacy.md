@@ -4,11 +4,21 @@
 
 Keep original exports, reviewed records, personal databases, vectors, client configuration and traces outside the checkout. The default CLI database is a plaintext SQLite file under `%LOCALAPPDATA%\PMS\database`. Project selection limits queries within PMS. Anyone with direct file access can read the file.
 
-A handoff may contain a `visibility` field. The current importer does not enforce it as an access policy. Only explicit approval activates a revision. Corrections preserve history. Forgetting removes stored bodies and vectors for the selected ID and retains its project and ID to block accidental re-import. It leaves independent sources, exports, terminal history and backups untouched.
+A handoff may contain a `visibility` field. The current importer does not enforce it as an access policy. Legacy handoffs require explicit confirmation for activation through import. Corrections preserve history. Forgetting removes stored bodies and vectors for the selected ID and retains its project, ID and deterministic body digests to block accidental re-import. It leaves independent sources, snapshots, terminal history and backups untouched.
+
+## Local ingestion
+
+The CLI reads the specified files. Automatic ingestion and explicit migration can activate statements without review. Source labels are trusted input. Use `ingest --manual` to stage proposals instead. Quotes, references, old revisions, restricted items and dates are plaintext. Management snapshots can contain complete histories from all selected projects. Treat them and terminal output as private. No cloud extraction service is used. Sensitive data detection is heuristic. Remove secrets before ingestion. See the [automatic memory guide](automatic.md).
+
+An expired record is excluded from normal retrieval but remains in storage. Ingestion IDs include a deterministic digest of the quote and can reveal matches to known phrases. Replacing a different ID retains a marker for the old candidate ID to prevent replay. See the [ingestion guide](ingestion.md) for the schema upgrade and review workflow.
+
+## Authorized MCP
+
+An [explicit client grant](access.md) pins a subset of eligible content. Local activation alone does not authorize sharing. The generated JSON, TOML and YAML contain a bearer token. Keep them in a private user directory. Tool output can include personal data even when paths and provenance are omitted. Client or provider logs can persist after revocation and forgetting. A process able to read the database or edit policy files can bypass application-level restrictions. Do not give untrusted agents filesystem or shell access.
 
 ## MCP exercise
 
-The server is bound to `dist/blind-test/session.sqlite3` under the standard installation. Only use generated fixtures here. Never replace that file with a personal database. The trace includes timestamps, process IDs, record IDs, revisions and latency. Other tools enabled in an AI client may have separate access to local files. Disable them during blind comparisons.
+With no flags or `--profile blind-test`, the server is bound to `dist/blind-test/session.sqlite3` under the standard installation. Only use generated fixtures here. Never replace that file with a personal database. The exercise trace includes timestamps, process IDs, record IDs, revisions and latency.
 
 ## Before pushing
 

@@ -1,4 +1,4 @@
-PMS 0.2 | Windows x64 | MIT for original project code (see LICENSE)
+PMS 0.5.0 | Windows x64 | MIT for original project code (see LICENSE)
 
 Third-party components retain their own terms. Paths below are relative to
 the installed notices directory. No model or third-party binary is in Git.

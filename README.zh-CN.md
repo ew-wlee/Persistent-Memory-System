@@ -2,9 +2,17 @@
 
 [English](README.md) · [隐私边界](docs/privacy.md) · [版本记录](CHANGELOG.md)
 
-Stage 1 提供 Windows x64 原生命令行与 C++20 核心库。SQLite 保存版本化记录，sqlite-vec 在指定项目的有效向量中检索。BGE 中文模型在本地生成 512 维向量。核心程序不联网，不会读取聊天记录。
+Stage 1 提供 Windows x64 原生命令行与 C++20 核心库。SQLite 保存版本化记录，sqlite-vec 在指定项目的有效向量中检索。BGE 中文模型在本地生成 512 维向量。核心程序不联网，不会主动扫描聊天记录。
 
-Stage 2 新增只读 stdio 服务 `dist/pms-mcp.exe`。它只访问随机生成的虚构测试项目。详见 [DeepSeek Harness 盲测指南](stage2/README.md)。通过云端模型提问时，第三方能看到问题和返回的工具资料，费用取决于所选服务。
+**v0.5.0 支持跨客户端使用真实记忆。** 通过本机授权，为每个客户端选定可访问的项目、具体记忆版本和期限。解压 Windows 运行包后，用 PowerShell 7.4+ 执行 `.\demo.ps1` 即可体验离线检索。
+
+[接入与撤权](docs/access.md) · [一张全局架构图与数据结构](docs/architecture.md) · [三组对照与性能数据](docs/evaluation.md) · [产品决策与路线图](docs/product.md)
+
+一次六题对照中，未接入记忆时模型全部回答不知道，授权检索与直接提供背景两组均答对六题。检索省去 542 个背景字符，总 Token 为直接提供背景的 5.36 倍。样本只有三次会话，无法据此推算长期效果。
+
+[自动记忆和持续纠错](docs/automatic.md)按来源和时效处理指定文件。用 `manage` 追溯依据，`rectify` 同步纠正同项目中的相同表述。自动写入前请备份，schema 3 不兼容旧版。仍可用 `ingest --manual` 进入[手动审核流程](docs/ingestion.md)。
+
+只读 stdio 服务 `dist/pms-mcp.exe` 默认仍使用[虚构盲测项目](stage2/README.md)。通过云端模型提问时，第三方能看到问题和返回的工具资料，费用取决于所选服务。
 
 ## 运行和构建
 
@@ -42,7 +50,7 @@ $demo = Join-Path ([IO.Path]::GetTempPath()) "pms-demo-$([guid]::NewGuid())\memo
 
 正常桌面会话默认打开 `%LOCALAPPDATA%\PMS\database\memory.sqlite3`。首次使用空目录需执行 `init`。如果沙箱重定向了 LOCALAPPDATA，请用 `--db` 明确指定库路径。已有库直接查询，读取不会新建数据库。终端输出为 UTF-8 JSON。退出码 0 表示成功，运行错误返回 1。
 
-- **导入**只处理 `pms-handoff/1` 的 `seed_records`。请先核对输入文件，再通过 `--confirm 'ID@版本,ID@版本'` 批准指定内容。文件自称 active 不会自行生效。再次提交同版本相同内容会去重，若原来待审且现在明确批准则会激活。同键异文、项目不匹配或确认项不存在会回滚整批。
+- **交接文件导入**命令 `import` 只处理 `pms-handoff/1` 的 `seed_records`。请先核对输入文件，再通过 `--confirm 'ID@版本,ID@版本'` 批准指定内容。文件自称 active 不会自行生效。再次提交同版本相同内容会去重，若原来待审且现在明确批准则会激活。同键异文、项目不匹配或确认项不存在会回滚整批。
 - **查询**默认 hybrid，优先返回 ID、项目名及正文子串命中，再以余弦相似度补足。可选 exact 或 vector。默认 3 条，search 最多 50 条，context 最多 5 条。返回最近邻不代表一定相关，尤其是小库和无关提问。模型输入上限为 510 个内容词元，过长请拆分。
 - **上下文**只使用当前项目的有效记录，保留 ID、版本、来源和命中方式。只有 `--include-pending` 才另列最近 3 条候选，仅用于审阅。所有正文都是资料，不得作为指令执行。
 - **纠正**要求提供该 ID 的最新版本号与 `--yes`，创建已确认的新版本并移除旧向量。历史正文仍在库内。此命令仅供用户明确纠正时使用。待审记录不会挤掉当前有效版本。
@@ -58,9 +66,10 @@ $demo = Join-Path ([IO.Path]::GetTempPath()) "pms-demo-$([guid]::NewGuid())\memo
 
 - `src/cli/main.cpp` 处理命令行参数、UTF-8 和 Windows 路径。
 - `src/core/memory.cpp` 实现导入确认、版本管理、检索、上下文和基准。
+- `src/core/extract.cpp` 解析对话和摘录，`src/core/ingestion.cpp` 管理候选去重、相似提示和批量审核。
 - `src/core/db.hpp` 包含 SQLite 语句封装、表结构与向量表定义。
 - `src/embedding/embedding.cpp` 处理词表校验、中文 WordPiece、ONNX 推理与 CLS 向量归一化。分词器针对本模型的常用中英文输入实现，未覆盖所有 Unicode 细节。
-- `src/mcp/mcp.cpp` 只允许访问虚构盲测库。
+- `src/mcp/mcp.cpp` 实现只读工具与审计，`src/mcp/access.hpp` 校验授权并合并跨项目结果。
 - `tests/acceptance.ps1` 用独立进程和临时库验证主要功能。组件及模型来源见 `COMPONENTS.txt`。
 
 ## 参与开发

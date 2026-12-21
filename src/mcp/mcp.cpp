@@ -1,4 +1,5 @@
 #include "memory.hpp"
+#include "access.hpp"
 #include <windows.h>
 #include <io.h>
 #include <fcntl.h>
@@ -20,7 +21,7 @@ constexpr auto legacy = "2025-11-25";
 constexpr auto versionKey = "io.modelcontextprotocol/protocolVersion";
 constexpr auto infoKey = "io.modelcontextprotocol/serverInfo";
 constexpr size_t frameLimit = 256 * 1024;
-const J identity = {{"name", "pms-readonly"}, {"version", "0.2.0"}};
+const J identity = {{"name", "pms-readonly"}, {"version", "0.5.0"}};
 const J capability = {{"tools", J::object()}};
 
 struct Tool {
@@ -28,15 +29,15 @@ struct Tool {
 };
 constexpr Tool tools[] = {
     {"search_memory", "search", "query",
-     "在当前项目中按自然语言查找已确认的过往记忆。返回最多三条候选，须核对内容是否相关。"},
-    {"read_memory", "read", "id", "按已知的记忆 ID 读取当前项目的最新生效版本。"},
+     "按自然语言查找授权的项目决定、个人偏好和经历。每次查询一个主题，最多三条，须核对是否相关。"},
+    {"read_memory", "read", "id", "按检索结果中的完整 ID 读取仍然有效的授权版本。"},
     {"get_current_context", "context", "task",
-     "根据当前任务取回相关的已确认背景和决定。无关资料不能作为回答依据。"}};
+     "根据当前任务取回授权的相关背景和决定。无关资料不能作为回答依据。"}};
 J definitions() {
     auto list = J::array();
     for (auto &t : tools) {
         J property = {
-            {"type", "string"}, {"minLength", 1}, {"maxLength", string_view(t.field) == "id" ? 128 : 510}};
+            {"type", "string"}, {"minLength", 1}, {"maxLength", string_view(t.field) == "id" ? 130 : 510}};
         J input = {{"type", "object"},
                    {"required", J::array({t.field})},
                    {"additionalProperties", false},
@@ -57,10 +58,11 @@ J fail(const J &id, int code, const string &message, J data = nullptr) {
 }
 
 class Server {
-    fs::path folder;
+    fs::path folder, access;
+    string key, client;
+    pms::ModelSession model;
     bool initialized = false;
-    // The exercise can only use the dedicated, synthetic database. Never default to the user's CLI
-    // database.
+    // The fixture and capability modes never fall back to each other or the CLI default.
     J call(const J &params) {
         if (!params.is_object() || !params.contains("name") || !params.contains("arguments"))
             throw invalid_argument("missing");
@@ -76,7 +78,7 @@ class Server {
                 throw invalid_argument("schema");
             auto value = args.at(t.field).get<string>();
             if (value.find('\0') != string::npos || value.find_first_not_of(" \r\n\t") == string::npos ||
-                pms::wide(value).size() > (string_view(t.field) == "id" ? 128 : 510))
+                pms::wide(value).size() > (string_view(t.field) == "id" ? (access.empty() ? 128 : 130) : 510))
                 throw invalid_argument("length");
             pms::Request request;
             request.command = t.operation;
@@ -85,6 +87,11 @@ class Server {
             request.args = {{"project", "blind-test"},
                             {"limit", "3"},
                             {string_view(t.field) == "id" ? "id" : "query", value}};
+            if (!access.empty()) {
+                auto grant = access_control::load(access, key);
+                client = grant.client;
+                return access_control::retrieve(request, grant, model);
+            }
             auto result = J::parse(pms::execute(request));
             J records = J::array();
             for (auto &r : result.at("records")) {
@@ -113,13 +120,36 @@ class Server {
                    {"event", event},
                    {"hits", hits},
                    {"ms", chrono::duration_cast<chrono::milliseconds>(Clock::now() - started).count()}};
+        if (!access.empty()) {
+            entry.erase("hits");
+            entry["count"] = records.size();
+            entry["client"] = client;
+            ofstream audit(access / "audit.jsonl", ios::app | ios::binary);
+            audit << entry.dump() + "\n";
+            audit.close();
+            if (!audit)
+                throw runtime_error("Audit unavailable");
+            return;
+        }
         ofstream log(folder / "blind-test" / "calls.jsonl", ios::app | ios::binary);
         if (!(log << entry.dump() << '\n'))
             cerr << "PMS: trace unavailable\n";
     }
 
   public:
-    explicit Server(fs::path base) : folder(std::move(base)) {}
+    Server(fs::path base, fs::path root) : folder(std::move(base)), access(std::move(root)) {
+        if (!access.empty()) {
+            const auto token = getenv("PMS_ACCESS_TOKEN");
+            if (token && access_control::hexDigest(token))
+                key = pms::sha256Text(token);
+            try {
+                client = access_control::load(access, key).client;
+            } catch (...) {
+                trace("denied", Clock::now());
+                throw;
+            }
+        }
+    }
     J respond(const J &msg) {
         auto started = Clock::now();
         if (msg.is_discarded())
@@ -164,10 +194,10 @@ class Server {
             } else if (method == "tools/call") {
                 try {
                     auto data = call(params);
+                    trace(params.at("name"), started, data.at("records"));
                     result["content"] = J::array({{{"type", "text"}, {"text", data.dump()}}});
                     result["structuredContent"] = data;
                     result["isError"] = false;
-                    trace(params.at("name"), started, data.at("records"));
                 } catch (const invalid_argument &) {
                     trace("rejected", started);
                     return fail(id, -32602, "Unknown tool or invalid arguments");
@@ -176,7 +206,7 @@ class Server {
                     result["isError"] = true;
                     result["content"] = J::array(
                         {{{"type", "text"},
-                          {"text", "PMS blind-test unavailable. Check the fixture and model locally."}}});
+                          {"text", "PMS unavailable. Check local access, database and model."}}});
                 }
             } else
                 return fail(id, -32601, "Method not found");
@@ -197,16 +227,19 @@ class Server {
     }
 };
 } // namespace
-int wmain(int argc, wchar_t **argv) {
-    if (argc != 1 &&
-        !(argc == 3 && wstring_view(argv[1]) == L"--profile" && wstring_view(argv[2]) == L"blind-test")) {
-        cerr << "Usage: pms-mcp.exe [--profile blind-test]\n";
+int wmain(int argc, wchar_t **argv) try {
+    fs::path access;
+    if (argc == 3 && wstring_view(argv[1]) == L"--access" && fs::path(argv[2]).is_absolute())
+        access = argv[2];
+    else if (argc != 1 &&
+             !(argc == 3 && wstring_view(argv[1]) == L"--profile" && wstring_view(argv[2]) == L"blind-test")) {
+        cerr << "Usage: pms-mcp.exe [--profile blind-test | --access ABSOLUTE_DIRECTORY]\n";
         return 2;
     }
     wchar_t path[32768];
     if (!GetModuleFileNameW(nullptr, path, 32768))
         return 1;
-    Server server(fs::path(path).parent_path());
+    Server server(fs::path(path).parent_path(), access);
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     ios::sync_with_stdio(false);
@@ -230,4 +263,8 @@ int wmain(int argc, wchar_t **argv) {
         overflow = false;
         line.clear();
     }
+    return 0;
+} catch (...) {
+    cerr << "PMS unavailable. Check local access.\n";
+    return 1;
 }

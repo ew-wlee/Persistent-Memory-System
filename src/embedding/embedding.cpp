@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <unordered_map>
 #include <vector>
@@ -33,10 +34,7 @@ wstring wide(string_view s) {
     return r;
 }
 
-string sha256(const fs::path &path) {
-    ifstream f(path, ios::binary);
-    if (!f)
-        throw runtime_error("Cannot open " + utf8(path.wstring()));
+static string digest(istream &f) {
     BCRYPT_ALG_HANDLE alg{};
     BCRYPT_HASH_HANDLE hash{};
     struct Cleanup {
@@ -55,7 +53,7 @@ string sha256(const fs::path &path) {
     };
     check(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0));
     check(BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0));
-    vector<unsigned char> buf(256 * 1024);
+    vector<unsigned char> buf(16 * 1024);
     while (f.read((char *)buf.data(), buf.size()) || f.gcount())
         check(BCryptHashData(hash, buf.data(), f.gcount(), 0));
     if (!f.eof())
@@ -67,6 +65,18 @@ string sha256(const fs::path &path) {
         for (int x : {b >> 4, b & 15})
             out += "0123456789abcdef"[x];
     return out;
+}
+
+string sha256(const fs::path &path) {
+    ifstream f(path, ios::binary);
+    if (!f)
+        throw runtime_error("Cannot open " + utf8(path.wstring()));
+    return digest(f);
+}
+
+string sha256Text(string_view value) {
+    istringstream input{string(value)};
+    return digest(input);
 }
 
 // This checkpoint uses cased BERT WordPiece. Split Han and punctuation before longest-match lookup.

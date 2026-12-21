@@ -5,7 +5,13 @@
 
 PMS is a local memory store for AI agents on Windows x64. It keeps the source and revision of each record, retrieves relevant context in Chinese, and lets you correct or forget a record across sessions.
 
-**What works today** — The CLI manages local projects. The read-only MCP server demonstrates retrieval against a separate fictional project. Personal databases are inaccessible through this server. ChatGPT history import and authorized access to real projects are future work.
+**v0.5.0** lets another assistant recover previous decisions without receiving the whole archive. Give each client a short-lived grant for specific record revisions. Correcting a record removes the previous grant's access to that content.
+
+[Architecture and schema](docs/architecture.md) · [Client setup](docs/access.md) · [Experiment and benchmark](docs/evaluation.md) · [Product decisions and roadmap](docs/product.md)
+
+**Three-session pilot.** With eight selected records, the model answered six questions using MCP and six with inline context. It abstained on all six without context. MCP required 542 fewer typed background characters but used 5.36× the reported tokens of the inline condition. See the [measurement limits](docs/evaluation.md).
+
+The CLI processes only the files you supply. See [automatic intake and correction](docs/automatic.md) or the [manual workflow](docs/ingestion.md). Back up before the first schema 3 write. Older binaries cannot reopen upgraded databases.
 
 ## Try it in an empty database
 
@@ -13,6 +19,7 @@ From the repository root in PowerShell 7.4+ on Windows x64, run the following wi
 
 ```powershell
 .\build.ps1 -Test
+.\dist\demo.ps1
 $db = Join-Path $env:TEMP "pms-demo-$([guid]::NewGuid())\memory.sqlite3"
 .\dist\pms.exe init --db $db
 .\dist\pms.exe import --db $db --project garden-demo --file .\examples\garden.json --confirm 'F1@1,F2@1'
@@ -26,7 +33,7 @@ When a client is using `dist`, run `.\build.ps1 -Isolated -Test` and use `build\
 
 ## Try a read-only MCP client
 
-After a standard build, run `.\stage2\pms.cmd prepare` once, then `.\stage2\pms.cmd config` for the local stdio command. The [blind test guide](stage2/README.md) explains the comparison with and without access. The server exposes `search_memory`, `read_memory` and `get_current_context`. A cloud client can send questions and tool responses to its provider.
+From the extracted Windows package run `.\demo.ps1` in PowerShell 7.4+. It uses a temporary fixture and prints ranked candidates. Follow [client setup](docs/access.md) for a real grant. The server exposes `search_memory`, `read_memory` and `get_current_context`. A cloud client can send questions and tool responses to its provider. Without explicit access settings the server stays in [Stage 2 exercise mode](stage2/README.md).
 
 ## How the pieces fit
 
@@ -35,7 +42,7 @@ After a standard build, run `.\stage2\pms.cmd prepare` once, then `.\stage2\pms.
 | [Core](src/core) | SQLite transactions, review state, revision history, deletion markers and project-scoped sqlite-vec retrieval |
 | [Embedding](src/embedding) | WordPiece tokenization, ONNX Runtime and normalized 512-dimensional BGE vectors |
 | [CLI](src/cli) | Windows paths, UTF-8 JSON and explicit approval of record revisions |
-| [MCP](src/mcp) | Read-only stdio adapter bound to a synthetic database |
+| [MCP](src/mcp) | Read-only stdio adapter, separate fixture and authorized modes, minimal audit |
 
 Hybrid search ranks exact matches first and fills remaining slots with nearest neighbors. A similarity score alone does not establish relevance. The tokenizer covers common Chinese and English inputs and accepts up to 510 content tokens.
 

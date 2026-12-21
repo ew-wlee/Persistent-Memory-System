@@ -5,8 +5,15 @@
 using namespace std;
 using namespace pms;
 
-static const char *usage = R"(PMS 0.2 | Windows x64 | local only
+static const char *usage = R"(PMS 0.5.0 | Windows x64 | local only
 pms init [--db FILE]
+pms ingest --project P --file conversations.json [--manual]
+pms migrate --file snapshot.json [--sources additional.json] --yes
+pms manage --project P
+pms read --project P --id ID
+pms rectify --project P --text "把「旧表述」改为「新表述」" --yes
+pms review --project P [--limit 50] [--offset 0] [--id ID]
+pms decide --project P --file decisions.json --yes
 pms import --project P --file HANDOFF [--confirm ID@REV,ID@REV]
 pms search --project P --query TEXT [--mode hybrid|vector|exact] [--limit 3]
 pms context --project P --query TASK [--include-pending] [--limit 3]
@@ -21,6 +28,13 @@ static Request parse(int argc, wchar_t **argv) {
     Request r;
     r.command = utf8(argv[1]);
     map<string, set<string>> keys{{"init", {}},
+                                  {"ingest", {"project", "file", "manual"}},
+                                  {"migrate", {"file", "sources", "yes"}},
+                                  {"manage", {"project"}},
+                                  {"read", {"project", "id"}},
+                                  {"rectify", {"project", "text", "yes"}},
+                                  {"review", {"project", "limit", "offset", "id"}},
+                                  {"decide", {"project", "file", "yes"}},
                                   {"import", {"project", "file", "confirm"}},
                                   {"search", {"project", "query", "mode", "limit"}},
                                   {"context", {"project", "query", "limit", "include-pending"}},
@@ -40,7 +54,7 @@ static Request parse(int argc, wchar_t **argv) {
         string k = s.substr(2);
         if (!allowed.contains(k) || r.has(k))
             throw runtime_error("Unexpected or duplicate option: " + k);
-        bool flag = k == "yes" || k == "include-pending";
+        bool flag = k == "yes" || k == "include-pending" || k == "manual";
         if (!flag && (++i >= argc || wstring_view(argv[i]).starts_with(L"--")))
             throw runtime_error("Missing value for " + s);
         r.args[k] = flag ? "true" : utf8(argv[i]);
@@ -48,7 +62,7 @@ static Request parse(int argc, wchar_t **argv) {
             throw runtime_error("Empty option: " + k);
     }
     for (auto k : {"project", "file", "id", "revision", "text", "yes", "query"})
-        if (allowed.contains(k) && !r.has(k))
+        if (allowed.contains(k) && !r.has(k) && !(r.command == "review" && string_view(k) == "id"))
             throw runtime_error(string("Required: --") + k);
     if (r.has("db"))
         r.db = wide(r.get("db"));

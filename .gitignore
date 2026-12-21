@@ -37,6 +37,10 @@ blind-test/
 *.7z
 *.log
 *.jsonl*
+codex.toml
+headless.yml
+web.yml
+audit.jsonl
 *.csv
 *.html
 *.zstd
