@@ -7,7 +7,7 @@
 
 [Download the setup wizard](https://github.com/ew-wlee/Persistent-Memory-System/releases/download/v0.6.0/PMS-Setup-0.6.0-win-x64.exe) · [中文首次使用与 DeepSeek Harness 接入](docs/start.md)
 
-For a request to install PMS from this repository, use the signed-in user's private GitHub access. After permission to run a local installer, run the repository's [install.ps1](install.ps1) from a trusted checkout on the user's Windows desktop. It uses GitHub CLI to download and verify the pinned release before opening the wizard. If the client cannot access GitHub or start a desktop process, give the user the [release page](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0). Do not request tokens in chat. Leave database choice, credentials, sharing consent and real client interactions to the owner.
+To install from this public repository, use the [release page](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0) or ask a desktop assistant to open the wizard. With permission to run local programs, the assistant can run [install.ps1](install.ps1) from a trusted checkout on the user's Windows desktop. The script uses a signed-in GitHub CLI to download and verify the pinned release. If the client cannot run it, provide the direct download above. Do not request tokens in chat. Leave database choice, credentials, sharing consent and real client interactions to the owner.
 
 Already installed? Open **PMS 个人记忆** from Start. Use **打开 DeepSeek Harness** for a separate local web profile, or authorize Codex and restart it. The preview supports manual notes and read-only sharing. The ZIP is for developers.
 

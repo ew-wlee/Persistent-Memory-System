@@ -6,9 +6,9 @@
 
 > 请按 https://github.com/ew-wlee/Persistent-Memory-System 的 README，帮我下载并打开 v0.6.0 的 PMS 安装向导。存储、授权和验证由我自己来做。
 
-仓库为私有。客户端需要能访问仓库，并获准启动本机程序。仓库根目录的 `install.ps1` 使用已登录的 GitHub CLI 获取指定发行资产并核对 SHA-256。收到权限提示时先核对来源。不要向模型提供 GitHub 令牌或 API 密钥。
+仓库已公开。客户端需要能访问 GitHub，并获准启动本机程序。仓库根目录的 `install.ps1` 使用已登录的 GitHub CLI 获取指定发行资产并核对 SHA-256。收到权限提示时先核对来源。不要向模型提供 GitHub 令牌或 API 密钥。
 
-**如果无法直接安装**，在已登录且有权限的浏览器打开 [v0.6.0 预发行页](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0)。下载并双击 **PMS-Setup-0.6.0-win-x64.exe**。不需要下载源码或 ZIP。安装包未签名，发现来源不明或校验不符请停止。使用 Windows x64、.NET Framework 4.8 和 [Microsoft VC++ x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。已包含本地模型，不需要另装 Python、Node 或 PowerShell 7。
+**如果无法直接安装**，用浏览器打开 [v0.6.0 预发行页](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0)。下载并双击 **PMS-Setup-0.6.0-win-x64.exe**。不需要下载源码或 ZIP。安装包未签名，发现来源不明或校验不符请停止。使用 Windows x64、.NET Framework 4.8 和 [Microsoft VC++ x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。已包含本地模型，不需要另装 Python、Node 或 PowerShell 7。
 
 ## 只做一次的设置
 

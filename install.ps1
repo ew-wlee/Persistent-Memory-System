@@ -13,7 +13,7 @@ if (-not (Get-Command gh.exe -ErrorAction SilentlyContinue)) {
 }
 $download=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "pms-download-$([guid]::NewGuid())")
 $release=gh.exe api "repos/$repo/releases/tags/$tag" | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0) {throw "Sign in to GitHub with access to the private repository or download manually at $page"}
+if ($LASTEXITCODE -ne 0) {throw "Check your GitHub CLI login and connection, or download manually at $page"}
 $asset=@($release.assets | Where-Object name -CEQ $name)
 if ($asset.Count -ne 1 -or $asset[0].digest -notmatch '^sha256:[a-f0-9]{64}$') {throw 'Release asset or digest unavailable.'}
 gh.exe release download $tag --repo $repo --pattern $name --dir $download.FullName
