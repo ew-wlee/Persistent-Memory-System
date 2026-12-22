@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.0 · Stage 4.1–4.3 preview
+
+- Ship a per-user Windows x64 installer with the local model, a Start menu wizard and a GitHub release downloader.
+- Discover the previous library or create a new one, save local preferences and add a first note without a terminal.
+- Configure an isolated DeepSeek Harness Web profile or add a managed Codex entry. Review and revoke each client's selected revisions independently. Show the latest query timestamp and count for the current grant.
+- The desktop workflow is for owner testing. No automatic conversation capture or autonomous handoff claim. v1.0.0 is reserved for completion of Stage 4.
+
 ## v0.5.0 · Stage 3.4–3.6
 
 - Add local, expiring MCP grants for selected revisions across projects. Enforce access before retrieval and support live revocation. Keep the original exercise separate.

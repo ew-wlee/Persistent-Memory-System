@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(pms VERSION 0.5.0 LANGUAGES C CXX)
+project(pms VERSION 0.6.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(D "${CMAKE_SOURCE_DIR}/.deps")
@@ -35,7 +35,7 @@ install(FILES "${ORT}/lib/onnxruntime.dll" DESTINATION .)
 install(FILES "${D}/model.onnx" "${D}/vocab.txt" DESTINATION model)
 install(FILES "${ORT}/LICENSE" "${ORT}/ThirdPartyNotices.txt" DESTINATION notices/onnxruntime)
 install(FILES LICENSE DESTINATION .)
-install(FILES docs/ingestion.md docs/privacy.md docs/automatic.md docs/access.md docs/architecture.md
+install(FILES docs/start.md docs/ingestion.md docs/privacy.md docs/automatic.md docs/access.md docs/architecture.md
               docs/evaluation.md docs/product.md DESTINATION docs)
 install(FILES benchmarks/demo.ps1 DESTINATION .)
 install(FILES examples/garden.json DESTINATION examples)

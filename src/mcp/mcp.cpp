@@ -21,7 +21,7 @@ constexpr auto legacy = "2025-11-25";
 constexpr auto versionKey = "io.modelcontextprotocol/protocolVersion";
 constexpr auto infoKey = "io.modelcontextprotocol/serverInfo";
 constexpr size_t frameLimit = 256 * 1024;
-const J identity = {{"name", "pms-readonly"}, {"version", "0.5.0"}};
+const J identity = {{"name", "pms-readonly"}, {"version", "0.6.0"}};
 const J capability = {{"tools", J::object()}};
 
 struct Tool {

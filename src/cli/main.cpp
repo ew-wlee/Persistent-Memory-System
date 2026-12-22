@@ -5,8 +5,9 @@
 using namespace std;
 using namespace pms;
 
-static const char *usage = R"(PMS 0.5.0 | Windows x64 | local only
+static const char *usage = R"(PMS 0.6.0 | Windows x64 | local only
 pms init [--db FILE]
+pms catalog [--db FILE]
 pms ingest --project P --file conversations.json [--manual]
 pms migrate --file snapshot.json [--sources additional.json] --yes
 pms manage --project P
@@ -28,6 +29,7 @@ static Request parse(int argc, wchar_t **argv) {
     Request r;
     r.command = utf8(argv[1]);
     map<string, set<string>> keys{{"init", {}},
+                                  {"catalog", {}},
                                   {"ingest", {"project", "file", "manual"}},
                                   {"migrate", {"file", "sources", "yes"}},
                                   {"manage", {"project"}},

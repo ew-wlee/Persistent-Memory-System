@@ -3,9 +3,17 @@
 [![Windows](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml/badge.svg)](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml)
 [中文使用指南](README.zh-CN.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
+## Install PMS on Windows x64 · v0.6.0 preview
+
+[Download the setup wizard](https://github.com/ew-wlee/Persistent-Memory-System/releases/download/v0.6.0/PMS-Setup-0.6.0-win-x64.exe) · [中文首次使用与 DeepSeek Harness 接入](docs/start.md)
+
+For a request to install PMS from this repository, use the signed-in user's private GitHub access. After permission to run a local installer, run the repository's [install.ps1](install.ps1) from a trusted checkout on the user's Windows desktop. It uses GitHub CLI to download and verify the pinned release before opening the wizard. If the client cannot access GitHub or start a desktop process, give the user the [release page](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0). Do not request tokens in chat. Leave database choice, credentials, sharing consent and real client interactions to the owner.
+
+Already installed? Open **PMS 个人记忆** from Start. Use **打开 DeepSeek Harness** for a separate local web profile, or authorize Codex and restart it. The preview supports manual notes and read-only sharing. The ZIP is for developers.
+
 PMS is a local memory store for AI agents on Windows x64. It keeps the source and revision of each record, retrieves relevant context in Chinese, and lets you correct or forget a record across sessions.
 
-**v0.5.0** lets another assistant recover previous decisions without receiving the whole archive. Give each client a short-lived grant for specific record revisions. Correcting a record removes the previous grant's access to that content.
+Give each client a short-lived grant for specific record revisions. Correcting a record removes the previous grant's access to that content.
 
 [Architecture and schema](docs/architecture.md) · [Client setup](docs/access.md) · [Experiment and benchmark](docs/evaluation.md) · [Product decisions and roadmap](docs/product.md)
 

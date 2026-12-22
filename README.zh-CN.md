@@ -2,6 +2,16 @@
 
 [English](README.md) · [隐私边界](docs/privacy.md) · [版本记录](CHANGELOG.md)
 
+## 第一次使用 · Windows x64 预览版 v0.6.0
+
+[下载安装向导](https://github.com/ew-wlee/Persistent-Memory-System/releases/download/v0.6.0/PMS-Setup-0.6.0-win-x64.exe) · [首次使用与 DeepSeek Harness 接入](docs/start.md)
+
+在能访问此私有仓库、能启动本机程序的客户端里，可以说“请按这个仓库的安装说明帮我打开 PMS 安装向导”。经你允许后，客户端可在可信检出目录运行 [install.ps1](install.ps1)，通过已登录的 GitHub CLI 下载并核对安装包。没有这些权限时，请登录 GitHub 打开[预发行页](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0)，下载并双击 EXE。不要在聊天里粘贴令牌。
+
+之后在开始菜单打开 **PMS 个人记忆**。首次选择本机存储位置，勾选允许共享的记忆，再点 **打开 DeepSeek Harness**。使用独立的本机 Web 入口。新对话不会自动入库。
+
+## 开发与命令行
+
 Stage 1 提供 Windows x64 原生命令行与 C++20 核心库。SQLite 保存版本化记录，sqlite-vec 在指定项目的有效向量中检索。BGE 中文模型在本地生成 512 维向量。核心程序不联网，不会主动扫描聊天记录。
 
 **v0.5.0 支持跨客户端使用真实记忆。** 通过本机授权，为每个客户端选定可访问的项目、具体记忆版本和期限。解压 Windows 运行包后，用 PowerShell 7.4+ 执行 `.\demo.ps1` 即可体验离线检索。

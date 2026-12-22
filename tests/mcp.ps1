@@ -71,7 +71,8 @@ try{
         $raw=$r.result.content[0].text
         $first=$r.result.structuredContent.records[0]
         Assert-Check ($first.id -eq 'B1' -and $first.revision -eq 1 -and $first.text -match 'EX-[A-Z0-9]{8}' -and
-            $raw -notmatch 'source_ref|八十八元|OTHER-PROJECT|B6|session.sqlite|confirmed_by') "scoped $t"
+            $r.result.structuredContent.records.id -notcontains 'B6' -and
+            $raw -notmatch 'source_ref|八十八元|OTHER-PROJECT|session.sqlite|confirmed_by') "scoped $t"
     }
     foreach($id in 'B6','missing','B'){
         $r=Invoke-Memory read_memory @{id=$id}

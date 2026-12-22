@@ -10,6 +10,7 @@
 !/CMakeLists.txt
 !/dependencies.lock
 !/build.ps1
+!/install.ps1
 !/.github/
 !/src/
 !/examples/

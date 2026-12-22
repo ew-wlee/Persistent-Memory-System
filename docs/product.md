@@ -10,11 +10,15 @@
 | Preserve a local evidence trail | Users can inspect a decision, correct an error and withdraw access. | Plaintext history and backups require separate management. |
 | Keep model access read-only | A model cannot silently change the evidence it is answering from through these tools. | The owner uses the CLI for new intake and corrections. |
 
-## Stage 4
+## Stage 4 · v1.0.0 when complete
 
-1. Reduce redundant reads and measure token budgets per task against the [pilot](evaluation.md). Include negative questions and conflicting versions.
-2. Explore explicitly scoped incremental sources and update proposals. Maintain a clear boundary between user statements and inference.
-3. Track time spent preparing context, correcting answers and maintaining grants. Only claim net time savings after measuring all three over repeated work.
+- 4.1–4.3 · v0.6.0 preview. [Install from a repository link](start.md), initialize storage and sharing preferences, and connect independent clients to one existing library.
+- 4.4–4.5 · Collect allowed changes incrementally and restore decisions during real work. Distinguish user statements from model suggestions.
+- 4.6–4.7 · Support conversational correction and forgetting. The owner tests a real unfinished task in an independent client, comparing results with and without PMS. No implicit approval to send user data or run the experiment.
+
+## Stage 5 · after v1.0.0
+
+Measure weekly net time saved against ordinary manual preparation, including corrections, waiting and grant maintenance. Check fidelity, privacy and stale reuse. Optimize repeated reads and task budgets against the [pilot](evaluation.md), then explore decision history, cross-device recovery and additional clients.
 
 ## 面试讲述提纲
 

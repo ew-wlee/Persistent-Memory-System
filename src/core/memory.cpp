@@ -69,6 +69,11 @@ void Store::unindex(Id pk) {
     }
     db.sql("DELETE FROM vectors WHERE rowid=?").bind(1, pk).run();
 }
+// The local owner picker and the per-request grant check must agree.
+static constexpr char shareable[] =
+    "status='active' AND length(confirmed_by)>0 "
+    "AND coalesce(json_extract(detail,'$.sensitivity'),'personal')='personal' "
+    "AND coalesce(json_extract(detail,'$.confidence'),1.0)>=0.75";
 void Store::checkSchema() {
     auto version = db.scalar("PRAGMA user_version");
     if (r.command == "init" && !version) {
@@ -99,10 +104,8 @@ void Store::checkSchema() {
                 "Read only");
         db.exec("CREATE TEMP TABLE permitted(pk INTEGER PRIMARY KEY)");
         for (const auto &[id, pin] : *r.grants) {
-            auto row = db.sql("SELECT pk,body FROM entries WHERE project=? AND id=? AND revision=? "
-                              "AND status='active' AND length(confirmed_by)>0 "
-                              "AND coalesce(json_extract(detail,'$.sensitivity'),'personal')='personal' "
-                              "AND coalesce(json_extract(detail,'$.confidence'),1.0)>=0.75");
+            auto row = db.sql((string("SELECT pk,body FROM entries WHERE project=? AND id=? AND revision=? AND ") +
+                               shareable).c_str());
             row.bind(1, project).bind(2, identifier(id)).bind(3, pin.revision);
             if (row.next() && sensitivity(row.text(1)) == "personal" &&
                 sha256Text(row.text(1)) == pin.digest)
@@ -424,7 +427,7 @@ J Store::benchmark() {
             {"records", first.at("records")}};
 }
 string execute(const Request &r, ModelSession *session) {
-    bool readOnly = r.command == "search" || r.command == "context" || r.command == "benchmark" ||
+    bool readOnly = r.command == "catalog" || r.command == "search" || r.command == "context" || r.command == "benchmark" ||
                     r.command == "read" || r.command == "review" || r.command == "manage";
     Db db(r.db, r.command == "init", readOnly);
     Store store{db, r, r.has("project") ? identifier(r.get("project")) : "", nullptr};
@@ -436,6 +439,18 @@ string execute(const Request &r, ModelSession *session) {
     J out;
     if (r.command == "init")
         out = {{"initialized", true}};
+    else if (r.command == "catalog") {
+        auto q = db.sql((string("SELECT project,id,revision,body FROM visible WHERE ") +
+                         shareable + " ORDER BY project,pk DESC").c_str());
+        auto rows = J::array();
+        while (q.next()) {
+            auto body = q.text(3);
+            if (sensitivity(body) == "personal")
+                rows.push_back({{"project", q.text()}, {"id", q.text(1)}, {"revision", q.number(2)},
+                                {"text", body}, {"sha256", sha256Text(body)}});
+        }
+        out = {{"records", rows}};
+    }
     else if (r.command == "ingest")
         out = store.ingest();
     else if (r.command == "migrate")
