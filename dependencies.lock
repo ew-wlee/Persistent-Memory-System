@@ -12,3 +12,4 @@ F550FEC705B6D6FF58F2DB3C374C2277A37691678D6ABA463ADCBB129108467A ninja.zip https
 9E5CAFAA227DAD5C10E837990A736CECAFF03258F50D37067CEDEEE1DBA5D344 httplib.h https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.28.0/httplib.h
 4B45CBE16D7B71B89AE6127E26E0D90A029198CA5E958AD8E3D0B8BBED364D8B httplib.LICENSE https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.28.0/LICENSE
 5C3F2064EE97EB7774E87F396735C8EADA7287734F1BB7847467AD30D4036115 ort-mac.tgz https://github.com/microsoft/onnxruntime/releases/download/v1.21.0/onnxruntime-osx-arm64-1.21.0.tgz
+8305AFD2D75EE5702844A23B099D41885AF30AD3D1B4CF3D8D795E3D8C1F9396 ort-mac-intel.tgz https://github.com/microsoft/onnxruntime/releases/download/v1.21.0/onnxruntime-osx-x86_64-1.21.0.tgz

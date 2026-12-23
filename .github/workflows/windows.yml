@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      native_mac:
+        description: Exercise the ARM64 distribution on Apple Silicon hardware
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
           if-no-files-found: error
 
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.native_mac && 'macos-latest' || 'macos-15-intel' }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "15.0"
     timeout-minutes: 20
@@ -46,13 +51,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Build on Apple Silicon and exercise the extracted archive
+      - name: Build for Apple Silicon and exercise PMS on the Mac host
         run: |
           bash build-mac.sh
           mkdir build-mac/check
           tar xzf build-mac/PMS-1.0.0-macos-arm64.tar.gz -C build-mac/check
           export HOME="$RUNNER_TEMP/pms-demo"
-          cli="$(bash install-mac.sh build-mac/check/PMS)"
+          if [[ $(uname -m) == arm64 ]]; then
+            cli="$(bash install-mac.sh build-mac/check/PMS)"
+          else
+            for file in build-mac/check/PMS/{pms,pms-mcp,pms-connect,*.dylib}; do
+              lipo "$file" -verify_arch arm64
+              codesign --verify --strict "$file"
+            done
+            cli="$PWD/build-mac-native/PMS/pms"
+          fi
           "$cli" connections
           python3 tests/plugin.py "$(dirname "$cli")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

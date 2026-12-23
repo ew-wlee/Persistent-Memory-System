@@ -20,7 +20,7 @@ try {
     $d = (New-Item -Force -ItemType Directory .deps).FullName
     foreach($line in Get-Content dependencies.lock) {
         $hash,$name,$url=$line.Split(' ')
-        if ($name -eq 'ort-mac.tgz') {continue}
+        if ($name -like 'ort-mac*.tgz') {continue}
         $file=Join-Path $d $name
         if(!(Test-Path -LiteralPath $file)) {
             curl.exe -fsSL --retry 2 -o "$file.part" $url
