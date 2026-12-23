@@ -1,7 +1,11 @@
 #include "store.hpp"
 #include "extract.hpp"
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
+#else
+#include <mach/mach.h>
+#endif
 #include <json.hpp>
 #include <chrono>
 #include <fstream>
@@ -69,11 +73,6 @@ void Store::unindex(Id pk) {
     }
     db.sql("DELETE FROM vectors WHERE rowid=?").bind(1, pk).run();
 }
-// The local owner picker and the per-request grant check must agree.
-static constexpr char shareable[] =
-    "status='active' AND length(confirmed_by)>0 "
-    "AND coalesce(json_extract(detail,'$.sensitivity'),'personal')='personal' "
-    "AND coalesce(json_extract(detail,'$.confidence'),1.0)>=0.75";
 void Store::checkSchema() {
     auto version = db.scalar("PRAGMA user_version");
     if (r.command == "init" && !version) {
@@ -88,7 +87,7 @@ void Store::checkSchema() {
             "Incompatible or uninitialized database");
     // Only a successful intake/review write upgrades an existing installation.
     bool automatic =
-        (r.command == "ingest" && !r.has("manual")) || r.command == "migrate" || r.command == "rectify";
+        (r.command == "ingest" && !r.has("manual")) || r.command == "migrate" || r.command == "rectify" || r.command == "plugin";
     if (version == 1 && (automatic || r.command == "ingest" || r.command == "decide")) {
         db.exec("ALTER TABLE memories ADD COLUMN detail TEXT CHECK(json_valid(detail) OR detail IS NULL);"
                 "CREATE INDEX memory_body ON memories(project,body);"
@@ -180,7 +179,7 @@ void Store::insert(const string &id, Id rev, const string &kind, const string &b
         indexRow(db.last(), project, body);
 }
 J Store::importFile() {
-    auto path = fs::path(wide(r.get("file")));
+    auto path = filePath(r.get("file"));
     require(fs::is_regular_file(path) && fs::file_size(path) <= 16777216, "Missing or oversized handoff");
     ifstream file(path, ios::binary);
     J doc;
@@ -268,7 +267,8 @@ J Store::change() {
     if (db.scalar("PRAGMA user_version") >= 2) {
         auto data = detail.empty() ? J::object() : J::parse(detail);
         correctedDetail(db, data, body, kind);
-        resolveTopic(data.value("topic", ""), id);
+        if (!r.has("single"))
+            resolveTopic(data.value("topic", ""), id);
         db.sql("UPDATE memories SET detail=? WHERE project=? AND id=? AND "
                "revision=?")
             .bind(1, data.dump())
@@ -415,15 +415,24 @@ J Store::benchmark() {
         times.push_back(ms());
     }
     sort(times.begin(), times.end());
+#ifdef _WIN32
     PROCESS_MEMORY_COUNTERS m{};
     require(GetProcessMemoryInfo(GetCurrentProcess(), &m, sizeof(m)), "Cannot measure memory");
+    auto resident = m.WorkingSetSize, peak = m.PeakWorkingSetSize;
+#else
+    mach_task_basic_info_data_t m{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    require(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&m), &count)
+                == KERN_SUCCESS, "Cannot measure memory");
+    auto resident = m.resident_size, peak = m.resident_size_max;
+#endif
     return {{"runs", n},
             {"mode", "vector"},
             {"first_search_ms", initial},
             {"p50_ms", times[(n - 1) / 2]},
             {"p95_ms", times[(n * 95 - 1) / 100]},
-            {"resident_bytes", m.WorkingSetSize},
-            {"peak_bytes", m.PeakWorkingSetSize},
+            {"resident_bytes", resident},
+            {"peak_bytes", peak},
             {"records", first.at("records")}};
 }
 string execute(const Request &r, ModelSession *session) {

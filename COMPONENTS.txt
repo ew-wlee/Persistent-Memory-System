@@ -1,4 +1,4 @@
-PMS 0.5.0 | Windows x64 | MIT for original project code (see LICENSE)
+PMS 1.0.0 | Windows x64 and macOS arm64 | MIT for original project code (see LICENSE)
 
 Third-party components retain their own terms. Paths below are relative to
 the installed notices directory. No model or third-party binary is in Git.
@@ -8,7 +8,8 @@ sqlite-vec v0.1.6 | MIT | vec.LICENSE | https://github.com/asg017/sqlite-vec
 nlohmann/json v3.11.3 | MIT | json.LICENSE | https://github.com/nlohmann/json
 ONNX Runtime 1.21.0 | MIT | onnxruntime/LICENSE and ThirdPartyNotices.txt
   https://github.com/microsoft/onnxruntime
-LLVM MinGW 20250613 | LLVM Apache 2.0 with LLVM exceptions | LICENSE.TXT
+cpp-httplib 0.28.0 | MIT | httplib.LICENSE | https://github.com/yhirose/cpp-httplib
+Windows only: LLVM MinGW 20250613 | LLVM Apache 2.0 with LLVM exceptions | LICENSE.TXT
   MinGW-w64 runtime terms and notices in mingw-w64/COPYING*
   https://github.com/mstorsjo/llvm-mingw
 

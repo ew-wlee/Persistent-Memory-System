@@ -2,19 +2,24 @@
 
 [English](README.md) · [隐私边界](docs/privacy.md) · [版本记录](CHANGELOG.md)
 
-## 第一次使用 · Windows x64 预览版 v0.6.0
+## v1.0.0 · 无感的本地 AI 记忆插件
 
-[下载安装向导](https://github.com/ew-wlee/Persistent-Memory-System/releases/download/v0.6.0/PMS-Setup-0.6.0-win-x64.exe) · [首次使用与 DeepSeek Harness 接入](docs/start.md)
+在 Codex 里告诉 AI「面试稿按用户问题、选择理由、结果来讲，记在求职项目里」。换到同一台电脑上已授权的 DeepSeek Harness，试试「沿用上次的结构，把自我介绍缩到一分钟」。
 
-在支持启动本机程序的客户端里，可以说“请按这个仓库的安装说明帮我打开 PMS 安装向导”。经你允许后，客户端可在可信检出目录运行 [install.ps1](install.ps1)，通过已登录的 GitHub CLI 下载并核对安装包。也可以直接打开[公开预发行页](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0)，下载并双击 EXE。不要在聊天里粘贴令牌。
+> 帮我把 https://github.com/ew-wlee/Persistent-Memory-System 接到当前客户端。先和我确认记忆权限。
 
-之后在开始菜单打开 **PMS 个人记忆**。首次选择本机存储位置，勾选允许共享的记忆，再点 **打开 DeepSeek Harness**。使用独立的本机 Web 入口。新对话不会自动入库。
+[给 AI 的接入说明](docs/connect.md) · [首次归档和撤权](docs/start.md)
+
+支持 Windows x64 和 Apple Silicon Mac。Mac 使用临时签名，尚未完成 Developer ID 签名和公证。
+
+- AI 识别平台，后台部署本地引擎。你在对话里一次确认客户端、读取范围、写入权限和有效期。默认推荐全部可共享记忆，也能限定项目。只有指定具体版本时才需要打开本机页面逐条选择。
+- Codex 可能需要重启才能发现工具。DeepSeek Harness 由 AI 按需启动独立的本机 Web 入口。
+- 说「把你知道的关于我的信息整理进 PMS」。可补充历史文件、排除分类，预览后一次确认。普通偏好和决定由 AI 调用工具保存，明确纠错直接更新，新项目、重要冲突及删除先确认。
+- 说「打开我的求职记忆」即可批量管理。客户端失联时可用[本机入口](docs/start.md#整理和撤权)独立撤权。临时页面关闭后，已授权客户端仍能使用记忆。
+
+PMS 在本机用 C++、SQLite、sqlite-vec 和中文 BGE 模型检索。它不监听对话，也不跨设备同步。自动记忆和对话确认依赖客户端正确调用工具，云端模型可能看到工具结果。旧只读授权不会自动升级。
 
 ## 开发与命令行
-
-Stage 1 提供 Windows x64 原生命令行与 C++20 核心库。SQLite 保存版本化记录，sqlite-vec 在指定项目的有效向量中检索。BGE 中文模型在本地生成 512 维向量。核心程序不联网，不会主动扫描聊天记录。
-
-**v0.5.0 支持跨客户端使用真实记忆。** 通过本机授权，为每个客户端选定可访问的项目、具体记忆版本和期限。解压 Windows 运行包后，用 PowerShell 7.4+ 执行 `.\demo.ps1` 即可体验离线检索。
 
 [接入与撤权](docs/access.md) · [一张全局架构图与数据结构](docs/architecture.md) · [三组对照与性能数据](docs/evaluation.md) · [产品决策与路线图](docs/product.md)
 
@@ -79,9 +84,9 @@ $demo = Join-Path ([IO.Path]::GetTempPath()) "pms-demo-$([guid]::NewGuid())\memo
 - `src/core/extract.cpp` 解析对话和摘录，`src/core/ingestion.cpp` 管理候选去重、相似提示和批量审核。
 - `src/core/db.hpp` 包含 SQLite 语句封装、表结构与向量表定义。
 - `src/embedding/embedding.cpp` 处理词表校验、中文 WordPiece、ONNX 推理与 CLS 向量归一化。分词器针对本模型的常用中英文输入实现，未覆盖所有 Unicode 细节。
-- `src/mcp/mcp.cpp` 实现只读工具与审计，`src/mcp/access.hpp` 校验授权并合并跨项目结果。
+- `src/mcp/mcp.cpp` 实现分级读写工具与审计，`src/mcp/access.hpp` 校验授权并合并跨项目结果。
 - `tests/acceptance.ps1` 用独立进程和临时库验证主要功能。组件及模型来源见 `COMPONENTS.txt`。
 
 ## 参与开发
 
-暂存改动后先运行 `.\tests\repository.ps1` 检查索引中的路径、常见凭据和忽略规则，再审阅 `git diff --cached`。GitHub Actions 在 Windows 上重复检查并执行构建和测试。自有代码采用 [MIT](LICENSE) 许可。
+暂存改动后先运行 `.\tests\repository.ps1` 检查索引中的路径、常见凭据和忽略规则，再审阅 `git diff --cached`。GitHub Actions 配置了 Windows x64 与 macOS arm64 构建及隔离测试。自有代码采用 [MIT](LICENSE) 许可。

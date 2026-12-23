@@ -1,6 +1,12 @@
 #include "embedding.hpp"
+#ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
+#else
+#include <CommonCrypto/CommonDigest.h>
+#include <codecvt>
+#include <locale>
+#endif
 #include <onnxruntime_cxx_api.h>
 #include <algorithm>
 #include <cmath>
@@ -12,6 +18,7 @@
 
 namespace pms {
 using namespace std;
+#ifdef _WIN32
 string utf8(wstring_view s) {
     if (s.empty())
         return {};
@@ -34,7 +41,16 @@ wstring wide(string_view s) {
     return r;
 }
 
+#else
+string utf8(wstring_view s) {
+    return wstring_convert<codecvt_utf8<wchar_t>>{}.to_bytes(s.data(), s.data()+s.size());
+}
+wstring wide(string_view s) {
+    return wstring_convert<codecvt_utf8<wchar_t>>{}.from_bytes(s.data(), s.data()+s.size());
+}
+#endif
 static string digest(istream &f) {
+#ifdef _WIN32
     BCRYPT_ALG_HANDLE alg{};
     BCRYPT_HASH_HANDLE hash{};
     struct Cleanup {
@@ -60,6 +76,16 @@ static string digest(istream &f) {
         throw runtime_error("File read failed");
     unsigned char bytes[32];
     check(BCryptFinishHash(hash, bytes, sizeof(bytes), 0));
+#else
+    CC_SHA256_CTX hash;
+    CC_SHA256_Init(&hash);
+    unsigned char buf[16384], bytes[CC_SHA256_DIGEST_LENGTH];
+    while (f.read(reinterpret_cast<char *>(buf), sizeof buf) || f.gcount())
+        CC_SHA256_Update(&hash, buf, static_cast<CC_LONG>(f.gcount()));
+    if (!f.eof())
+        throw runtime_error("File read failed");
+    CC_SHA256_Final(bytes, &hash);
+#endif
     string out;
     for (auto b : bytes)
         for (int x : {b >> 4, b & 15})
@@ -70,7 +96,7 @@ static string digest(istream &f) {
 string sha256(const fs::path &path) {
     ifstream f(path, ios::binary);
     if (!f)
-        throw runtime_error("Cannot open " + utf8(path.wstring()));
+        throw runtime_error("Cannot open " + pathText(path));
     return digest(f);
 }
 
@@ -129,15 +155,26 @@ struct Tokenizer {
                 ++i;
                 continue;
             }
+#ifdef _WIN32
             WORD t = 0;
             GetStringTypeW(CT_CTYPE1, &c, 1, &t);
-            if (t & C1_SPACE) {
+            bool space = t & C1_SPACE, control = t & C1_CNTRL, punct = t & C1_PUNCT;
+#else
+            if (c > 0xffff) {
+                flush();
+                ids.push_back(100);
+                continue;
+            }
+            static const locale unicode("en_US.UTF-8");
+            bool space = isspace(c, unicode), control = iscntrl(c, unicode), punct = ispunct(c, unicode);
+#endif
+            if (space) {
                 flush();
                 continue;
             }
-            if ((t & C1_CNTRL) || c == 0xfffd || c == 0x200b || c == 0xfeff)
+            if (control || c == 0xfffd || c == 0x200b || c == 0xfeff)
                 continue;
-            if ((c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) || (t & C1_PUNCT) ||
+            if ((c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) || punct ||
                 (c < 128 && ispunct((unsigned char)c))) {
                 flush();
                 split(wstring_view(&c, 1), ids);

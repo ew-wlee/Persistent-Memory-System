@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0 · Local AI memory plugin
+
+- Add opt-in conversational memory writes, previewed batch intake, correction and confirmed forgetting with version checks.
+- Support continuous library and project grants alongside legacy and fixed-version read-only access.
+- Deploy from chat without a setup wizard or desktop icon. Grant and revoke in conversation, with a temporary local page for bulk changes and independent recovery.
+- Add Apple Silicon packaging and CI alongside Windows x64. The Mac runtime is ad hoc signed. Developer ID signing and notarization are pending.
+
 ## v0.6.0 · Stage 4.1–4.3 preview
 
 - Ship a per-user Windows x64 installer with the local model, a Start menu wizard and a GitHub release downloader.

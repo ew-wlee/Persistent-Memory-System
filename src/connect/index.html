@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMS · 本机记忆</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:30px 5vw 56px;max-width:1260px;background:#f7f8f5;color:#172e2b;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header,.row,nav,article,.client{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:24px;border-bottom:1px solid #d8dfda}header strong{font-size:21px;letter-spacing:2px}
+svg{width:36px;height:36px}main{max-width:960px;margin:36px auto}nav{margin:0 auto 0 22px}
+h1{font-size:29px;letter-spacing:-.5px;margin:0}h2{font-size:18px;margin:0 0 8px}
+p{margin:6px 0 20px}small,.sub,footer{font-size:13px;color:#526b67;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid #cfdad4;border-radius:9px;padding:9px 14px;background:white;max-width:100%}
+button{cursor:pointer;font-weight:550}button:hover{background:#ebf3ee;border-color:#95b6af}
+button:disabled{opacity:.45;cursor:default}button.primary,nav .on{color:white;background:#116253;border-color:#116253}
+button.primary:hover{background:#0c5144}.danger{color:#a73832}button.link,nav button{background:none;border-color:transparent}button.link:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #c28727;outline-offset:2px}input[type=checkbox]{width:17px;height:17px;accent-color:#116253;vertical-align:-3px}
+.grow{flex:1;min-width:130px}.card{background:white;border:1px solid #dce3dc;border-radius:16px;padding:24px;margin:16px 0}
+article,.client{padding:16px 0;border-bottom:1px solid #e3e8e4}article:last-child,.client:last-child{border:0}
+article label{white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}article small{display:block;margin-bottom:4px}
+#toolbar{position:sticky;top:0;background:#f7f8f5;padding:13px 0}#notice{background:#e3efe9;padding:10px 15px;border-radius:10px;margin:14px 0}
+#notice:empty,[hidden]{display:none!important}#notice.bad{background:#fce8df;color:#913e28}
+select{min-width:140px}#empty{padding:42px 8%;text-align:center}
+dialog{width:min(540px,94%);padding:26px;border:0;border-radius:16px;color:inherit}dialog::backdrop{background:#102d2860}
+#detail{white-space:pre-wrap;max-height:48vh;overflow:auto;overflow-wrap:anywhere}textarea{width:100%;resize:vertical;margin-bottom:14px}
+footer{border-top:1px solid #d8dfda;padding-top:18px}#projects label{display:inline-block;margin:0 16px 12px 0}
+@media(max-width:680px){body{padding:16px}nav{order:3;width:100%;margin:0}header{justify-content:space-between}.card{padding:15px}.row{gap:8px}button{padding:8px 10px}main{margin:20px auto}#toolbar{position:static}}
+</style>
+<header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#116253"/><path d="M11 29V12h11a7 7 0 0 1 0 14h-5v-8h6" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+<strong>PMS</strong><nav><button id="library">记忆</button><button id="access">客户端授权</button></nav>
+<small>仅本机 · <span id="clock">15 分钟内有效</span></small><button id="close">结束管理</button></header>
+<main>
+<div role="status" id="notice"></div>
+<section id="memory" hidden>
+<h1>我的记忆</h1><p class="sub">这里只显示当前可共享的记忆。编辑后，固定版本授权不会跟随更新。</p>
+<div class="row"><input class="grow" type="search" placeholder="搜索记忆内容或项目" id="query" aria-label="搜索记忆"><select id="filter" aria-label="筛选项目"></select><button id="refresh">刷新</button></div>
+<div id="toolbar" class="row"><span id="total" class="grow"></span><button class="link" id="all">全选筛选结果</button><button class="link" id="clear">取消全选</button><button id="forget" class="danger">删除所选</button></div>
+<div class="card" id="rows"></div>
+<div id="empty" class="card" hidden><h2 id="emptyTitle"></h2><p id="hint"></p><button id="toAccess">管理客户端授权</button></div>
+</section>
+<section id="permissions" hidden>
+<h1>客户端授权</h1><p class="sub">每个客户端单独授权。该客户端的其他会话也能调用，云端模型可能保留返回的内容。</p>
+<div class="card" id="clients"></div>
+<div class="card" id="create">
+<h2>连接客户端</h2><p class="sub">首次使用时可从空库开始。需要让 AI 帮忙归档时，请明确勾选写入权限。</p>
+<div class="row">
+<label>客户端 <select id="client"><option value="codex">Codex</option><option value="deepseek">DeepSeek Harness</option></select></label>
+<label>读取范围 <select id="mode"><option value="all">全部记忆（推荐）</option><option value="projects">指定项目</option><option value="records">指定记忆</option></select></label>
+<label>有效期 <select id="hours"><option value="2">2 小时</option><option value="24" selected>24 小时</option><option value="168">7 天</option><option value="720">30 天</option><option value="2160">90 天</option></select></label></div>
+<p class="sub" id="scope"></p>
+<div id="projectBox" hidden><div id="projects"></div><input id="newProject" placeholder="或输入一个新项目名" aria-label="新项目名"></div>
+<p id="pinBox" hidden><button id="pick">去选择记忆</button> <span id="pins"></span></p>
+<p><label><input type="checkbox" id="write"> 允许在上述范围内新增、纠错和删除</label></p>
+<button class="primary" id="grant">核对授权</button>
+</div>
+<p class="sub">连接 Codex 后，请完全退出并重新打开客户端。DeepSeek Harness 可通过独立的本机 Web 入口启动，使用单独的模型设置。</p>
+</section>
+</main>
+<footer id="location"></footer>
+<dialog id="review"><h2 id="title"></h2><p id="detail"></p><textarea rows="5" id="editor" aria-label="记忆正文" maxlength="510" hidden></textarea>
+<div class="row"><button id="cancel">取消</button><button class="primary" id="accept">确认</button></div></dialog>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const key = location.hash.slice(1)
+history.replaceState(null,'','/')
+const names = {codex:'Codex',deepseek:'DeepSeek Harness'}
+const labels = {all:'全部记忆',projects:'指定项目',records:'固定版本',unknown:'授权文件异常'}
+let rows=[], selected=new Set(), clients={}, ended=false, ready=false
+function notify(message,bad=false){$('notice').textContent=message;$('notice').classList.toggle('bad',bad)}
+function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+function button(text,fn,cls){const b=el('button',text,cls);b.onclick=()=>run(fn);return b}
+async function run(fn){try{await fn()}catch(e){notify(e.message,true);scrollTo(0,0)}}
+async function api(action,fields={}){
+ const res=await fetch('/api',{method:'POST',headers:{'X-PMS':key,'Content-Type':'application/json'},body:JSON.stringify({action,...fields}),keepalive:action==='close'})
+ if(res.status===403)throw Error('管理入口已失效，请重新打开 PMS。')
+ const data=await res.json()
+ if(!res.ok)throw Error(data.error)
+ return data
+}
+function end(){
+ if(ended)return
+ ended=true;api('close').catch(()=>{})
+ rows=[];selected.clear();document.body.replaceChildren(el('h1','本次管理已结束'),el('p','你可以关闭此页。客户端授权保持原状。'))
+}
+window.addEventListener('pagehide',end)
+$('close').onclick=end
+const start=Date.now()
+setInterval(()=>{const seconds=900-Math.floor((Date.now()-start)/1000);if(seconds<=0)end();else $('clock').textContent=Math.ceil(seconds/60)+' 分钟内有效'},1000)
+function tab(access){
+ $('memory').hidden=access;$('permissions').hidden=!access
+ $('library').classList.toggle('on',!access);$('access').classList.toggle('on',access)
+ scope();scrollTo(0,0)
+}
+$('access').onclick=$('toAccess').onclick=()=>tab(true)
+$('library').onclick=$('pick').onclick=()=>tab(false)
+function confirmAction(title,detail,label,fn,body){
+ $('title').textContent=title;$('detail').textContent=detail;$('accept').textContent=label
+ $('editor').hidden=body===undefined;$('editor').value=body||''
+ $('accept').onclick=()=>{$('review').close();run(fn)}
+ $('review').showModal()
+}
+$('cancel').onclick=()=>$('review').close()
+const target=r=>({id:r.id,revision:r.revision})
+const chosen=()=>rows.filter(r=>selected.has(r.id))
+function render(){
+ const q=$('query').value.toLowerCase().trim(), p=$('filter').value
+ const visible=rows.filter(r=>(!p||r.project===p)&&(r.project+' '+r.text).toLowerCase().includes(q))
+ $('total').textContent=visible.length+' 条 · 已选 '+selected.size+' 条'
+ $('forget').disabled=$('clear').disabled=!selected.size
+ $('all').disabled=!visible.length
+ $('all').onclick=()=>{visible.forEach(r=>selected.add(r.id));render()}
+ $('clear').onclick=()=>{selected.clear();render()}
+ $('rows').hidden=!visible.length;$('empty').hidden=!!visible.length
+ $('emptyTitle').textContent=rows.length?'没有匹配的记忆':'从一段对话开始'
+ $('hint').textContent=rows.length?'试试其他关键词或项目。':'授权写入后，告诉 AI「把你知道的关于我的信息整理进 PMS，先让我确认范围」。'
+ $('rows').replaceChildren()
+ visible.forEach((r,i)=>{
+   const item=el('article',''), check=el('input',''), label=el('label','','grow')
+   check.type='checkbox';check.checked=selected.has(r.id);check.id='item'+i;label.htmlFor=check.id
+   check.onchange=()=>{check.checked?selected.add(r.id):selected.delete(r.id);render();$(check.id)?.focus()}
+   label.append(el('small',r.project+'  ·  版本 '+r.revision),document.createTextNode(r.text))
+   item.append(check,label,button('编辑',()=>confirmAction('编辑记忆',r.project,'保存更改',async()=>{
+     await api('correct',{items:[{...target(r),text:$('editor').value}]});await refresh();notify('已保存新版本。')
+   },r.text),'link'))
+   $('rows').append(item)
+ })
+}
+function reset(){selected.clear();render()}
+$('query').oninput=$('filter').onchange=reset
+$('forget').onclick=()=>run(async()=>{
+ const p=await api('preview',{items:chosen().map(target)})
+ const list=p.records.map(r=>r.project+' · '+r.versions_to_erase+' 个版本\n'+r.text).join('\n\n')
+ confirmAction('删除 '+p.records.length+' 条记忆？','将删除下列记忆及其历史版本，无法撤销。\n\n'+list,'确认删除',async()=>{
+ const result=await api('delete',{confirmation:p.confirmation});await refresh();notify('已删除 '+result.deleted+' 条记忆。')
+ })
+})
+function scope(){
+ const mode=$('mode').value
+ $('projectBox').hidden=mode!=='projects';$('pinBox').hidden=mode!=='records'
+ $('pins').textContent='已选 '+selected.size+' 个版本'
+ $('write').disabled=mode==='records';if($('write').disabled)$('write').checked=false
+ $('scope').textContent={all:'涵盖当前和未来所有项目的可共享记忆，包括后续更新。',projects:'仅包含所选项目当前和未来的可共享记忆。',records:'仅共享当前勾选的版本。后续新增和更改不会自动共享。'}[mode]
+ $('grant').disabled=!!clients[$('client').value]
+}
+$('mode').onchange=$('client').onchange=()=>{$('write').checked=false;scope()}
+$('grant').onclick=()=>run(()=>{
+ const client=$('client').value,mode=$('mode').value,write=$('write').checked,hours=Number($('hours').value)
+ const projects=[...$('projects').querySelectorAll('input:checked')].map(n=>n.value)
+ if($('newProject').value.trim())projects.push($('newProject').value.trim())
+ const records=chosen().map(r=>({...target(r),sha256:r.sha256}))
+ if(mode==='projects'&&!projects.length||mode==='records'&&!records.length)throw Error('请先选择授权范围。')
+ const list=mode==='projects'?projects.join('、'):mode==='records'?chosen().map(r=>r.project+' · '+r.text).join('\n'):''
+ confirmAction('授权给 '+names[client]+'？',labels[mode]+' · '+(write?'可新增、纠错和删除':'只读')+' · '+hours+' 小时\n'+$('scope').textContent+'\n'+list,'确认授权',async()=>{
+   await api('grant',{client,mode,write,hours,projects,records});$('write').checked=false;await refresh()
+   notify(client==='codex'?'已授权。请退出并重开 Codex，再开始对话。':'已授权。点击「打开 Harness」开始对话。')
+ })
+})
+async function refresh(){
+ const data=await api('list');clients=data.clients;rows=data.records
+ const current=data.filter||$('filter').value
+ $('filter').replaceChildren(new Option('全部项目',''));$('projects').replaceChildren()
+ for(const p of new Set(rows.map(r=>r.project))){
+  $('filter').add(new Option(p,p));if(p===current)$('filter').value=p
+  const l=el('label',''),c=el('input','');c.type='checkbox';c.value=p;l.append(c,document.createTextNode(' '+p));$('projects').append(l)
+ }
+ $('clients').replaceChildren()
+ for(const [client,info] of Object.entries(clients)){
+   const item=el('div','','client'),desc=el('div','','grow');desc.append(el('strong',names[client]))
+   desc.append(el('div',info?[labels[info.mode],info.projects?.join('、'),info.write?'可读写':'只读',info.expires?new Date(info.expires*1000).toLocaleString()+' 到期':''].filter(Boolean).join(' · '):'尚未授权或已到期','sub'));item.append(desc)
+   if(info){
+     if(client==='deepseek')item.append(button('打开 Harness',async()=>{await api('launch',{client});notify('已请求启动，请查看浏览器。')}))
+     item.append(button('撤销授权',()=>confirmAction('停止与 '+names[client]+' 共享？','后续调用将失效。已经发送的内容无法收回。','确认撤销',async()=>{
+       await api('revoke',{client});await refresh();notify('已撤销 '+names[client]+' 授权。')
+     }),'danger'))
+   }
+   $('clients').append(item)
+ }
+ $('create').hidden=!!data.unavailable;$('location').textContent=data.database?'本机数据库  ·  '+data.database:''
+ if(data.unavailable)notify('记忆库不可用，请检查原库位置。仍可撤销授权。',true)
+ reset();scope()
+ if(!ready)tab(data.unavailable||!rows.length||(!data.filter&&!Object.values(clients).some(Boolean)))
+ ready=true
+}
+$('refresh').onclick=()=>run(refresh)
+run(refresh)
+</script>
+</html>

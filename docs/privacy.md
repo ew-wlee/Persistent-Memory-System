@@ -14,7 +14,7 @@ An expired record is excluded from normal retrieval but remains in storage. Inge
 
 ## Authorized MCP
 
-An [explicit client grant](access.md) pins a subset of eligible content. Local activation alone does not authorize sharing. The generated JSON, TOML and YAML contain a bearer token. Keep them in a private user directory. Tool output can include personal data even when paths and provenance are omitted. Client or provider logs can persist after revocation and forgetting. A process able to read the database or edit policy files can bypass application-level restrictions. Do not give untrusted agents filesystem or shell access.
+A [client grant](access.md) shares current and future eligible content across all or selected projects, or pins individual versions. Write access includes correction and deletion. Conversation confirmation depends on an honest client. The server binds each confirmation to an in-memory preview and rechecks scope and versions before committing. The local owner page can manage all shareable records independently of the invoking client. Its URL is private. Local activation alone does not authorize sharing. The generated JSON, TOML and YAML contain a bearer token. Keep them in a private user directory. Tool output can include personal data even when paths and provenance are omitted. Client or provider logs can persist after revocation and forgetting. A process able to read the database or edit policy files can bypass application-level restrictions. Do not give untrusted agents filesystem or shell access.
 
 ## MCP exercise
 

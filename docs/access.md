@@ -1,6 +1,10 @@
-# 授权个人记忆 · Read-only MCP
+# Client access · 客户端授权
 
-For the [v0.6.0 desktop wizard](start.md), use its own revoke button. Its files live under `%LOCALAPPDATA%\PMS\connections`. The commands below manage separate CLI grants. The owner-only `pms catalog --db FILE` command lists shareable versions locally, including full bodies. Do not paste this output into a chat.
+For v1 follow the [conversational setup guide](connect.md). It stores separate grants in PMS/connections. Only explicitly writable project or full-library grants receive mutation tools. Current and future eligible revisions follow these two scopes. Fixed-revision grants remain read-only. Existing pms-access/1 files always remain read-only.
+
+## Legacy Windows CLI and read-only MCP
+
+For v0.6.0 wizard grants use the local connection page to revoke. Its files live under `%LOCALAPPDATA%\PMS\connections`. The commands below manage separate CLI grants. The owner-only `pms catalog --db FILE` command lists shareable versions locally, including full bodies. Do not paste this output into a chat.
 
 Run from the extracted package or installed directory in PowerShell 7.4+. Use a fresh client alias per trust boundary. A grant shares only the selected revisions. The default server still opens the fictional exercise. Run `.\demo.ps1` to try the independent client without external accounts.
 

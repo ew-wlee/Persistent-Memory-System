@@ -10,6 +10,8 @@
 !/CMakeLists.txt
 !/dependencies.lock
 !/build.ps1
+!/build-mac.sh
+!/install-mac.sh
 !/install.ps1
 !/.github/
 !/src/
@@ -44,6 +46,7 @@ web.yml
 audit.jsonl
 *.csv
 *.html
+!/src/connect/index.html
 *.zstd
 .env*
 *.pem

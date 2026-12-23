@@ -1,4 +1,4 @@
-name: Windows
+name: Windows and Apple Silicon
 
 on:
   push:
@@ -25,4 +25,36 @@ jobs:
         run: ./build.ps1 -Test
       - name: Verify a clean Windows package and run the extracted demo
         shell: pwsh
-        run: ./tests/package.ps1
+        run: |
+          ./tests/package.ps1
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "pms-demo"
+          $cli = & ./install.ps1 -LocalArchive ./PMS-1.0.0-win-x64.zip
+          & $cli connections
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PMS-windows-x64
+          path: |
+            PMS-*-win-x64.zip*
+          if-no-files-found: error
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build on Apple Silicon and exercise the extracted archive
+        run: |
+          bash build-mac.sh
+          mkdir build-mac/check
+          tar xzf build-mac/PMS-1.0.0-macos-arm64.tar.gz -C build-mac/check
+          export HOME="$RUNNER_TEMP/pms-demo"
+          cli="$(bash install-mac.sh build-mac/check/PMS)"
+          "$cli" connections
+          python3 tests/plugin.py "$(dirname "$cli")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PMS-macos-arm64
+          path: build-mac/PMS-*-macos-arm64.tar.gz*
+          if-no-files-found: error

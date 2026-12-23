@@ -6,7 +6,7 @@ Push-Location $PSScriptRoot
 $originalPath=$env:PATH
 try {
     $install = if ($Isolated) { "$PSScriptRoot/build/verified" } else { "$PSScriptRoot/dist" }
-    foreach ($binary in 'pms.exe','pms-mcp.exe','onnxruntime.dll') {
+    foreach ($binary in 'pms.exe','pms-mcp.exe','pms-connect.exe','onnxruntime.dll') {
         $path = Join-Path $install $binary
         if (Test-Path -LiteralPath $path) {
             try {
@@ -20,6 +20,7 @@ try {
     $d = (New-Item -Force -ItemType Directory .deps).FullName
     foreach($line in Get-Content dependencies.lock) {
         $hash,$name,$url=$line.Split(' ')
+        if ($name -eq 'ort-mac.tgz') {continue}
         $file=Join-Path $d $name
         if(!(Test-Path -LiteralPath $file)) {
             curl.exe -fsSL --retry 2 -o "$file.part" $url

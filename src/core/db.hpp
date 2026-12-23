@@ -62,7 +62,7 @@ class Db {
             fs::create_directories(path.parent_path());
         sqlite3 *db = nullptr;
         int flags = readonly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE;
-        int rc = sqlite3_open_v2(utf8(path.wstring()).c_str(), &db,
+        int rc = sqlite3_open_v2(pathText(path).c_str(), &db,
                                  flags | (create ? SQLITE_OPEN_CREATE : 0), nullptr);
         handle.reset(db);
         if (rc)

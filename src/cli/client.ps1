@@ -33,7 +33,7 @@ try {
         $proc.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
     }
     $list=Invoke-PmsRpc 'tools/list' @{}
-    if($hello.error -or $list.result.tools.Count -ne 3){throw 'Discovery failed'}
+    if($hello.error -or $list.result.tools.Count -lt 3){throw 'Discovery failed'}
     foreach($request in $Requests){
         if($request -is [scriptblock]){& $request;continue}
         Invoke-PmsRpc 'tools/call' $request

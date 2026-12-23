@@ -7,7 +7,7 @@ namespace pms {
 using namespace std;
 
 J readInput(const Request &r, size_t maxBytes) {
-    fs::path path(wide(r.get("file")));
+    auto path = filePath(r.get("file"));
     require(fs::is_regular_file(path) && fs::file_size(path) <= maxBytes,
             "Missing or oversized JSON input");
     ifstream f(path, ios::binary);

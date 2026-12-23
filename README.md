@@ -1,19 +1,20 @@
 # Persistent Memory System
 
-[![Windows](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml/badge.svg)](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml)
+[![Windows and Apple Silicon](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml/badge.svg)](https://github.com/ew-wlee/Persistent-Memory-System/actions/workflows/windows.yml)
 [中文使用指南](README.zh-CN.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
-## Install PMS on Windows x64 · v0.6.0 preview
+## PMS 1.0.0 · local AI memory plugin for Windows x64 and Apple Silicon
 
-[Download the setup wizard](https://github.com/ew-wlee/Persistent-Memory-System/releases/download/v0.6.0/PMS-Setup-0.6.0-win-x64.exe) · [中文首次使用与 DeepSeek Harness 接入](docs/start.md)
+Tell Codex to remember the structure of your interview introduction. Start a new conversation in an authorized DeepSeek Harness session on the same computer and ask it to shorten the introduction to one minute using the previous structure.
 
-To install from this public repository, use the [release page](https://github.com/ew-wlee/Persistent-Memory-System/releases/tag/v0.6.0) or ask a desktop assistant to open the wizard. With permission to run local programs, the assistant can run [install.ps1](install.ps1) from a trusted checkout on the user's Windows desktop. The script uses a signed-in GitHub CLI to download and verify the pinned release. If the client cannot run it, provide the direct download above. Do not request tokens in chat. Leave database choice, credentials, sharing consent and real client interactions to the owner.
+**[Setup and walkthrough in Chinese](docs/start.md)** · [Project link](https://github.com/ew-wlee/Persistent-Memory-System)
 
-Already installed? Open **PMS 个人记忆** from Start. Use **打开 DeepSeek Harness** for a separate local web profile, or authorize Codex and restart it. The preview supports manual notes and read-only sharing. The ZIP is for developers.
+1. Give your local AI assistant the [repository link](https://github.com/ew-wlee/Persistent-Memory-System) and say “Connect PMS to this client and ask me about permissions first.” The assistant follows the [connection guide](docs/connect.md). The Mac runtime is ad hoc signed. Developer ID signing and notarization are pending.
+2. Confirm the client, scope, permission and duration in chat. Choose all shareable memories or selected projects. Write access is optional. For individual versions, select them privately on a temporary page. Codex may need to restart. DeepSeek Harness uses a separate Web profile.
+3. Ask the assistant to organize what it knows about you, list the sources and categories it covered, and show the counts. Add selected files or exclude categories before confirming the batch. The assistant can then save decisions during work and correct a specified record. New projects, recognized conflicts and deletion get a preview.
+4. Ask to open your project memories for bulk changes. To revoke access without the assistant, use the [local recovery entry](docs/start.md#整理和撤权), choose 客户端授权 and click 撤销授权. Closing the page leaves grants active.
 
-PMS is a local memory store for AI agents on Windows x64. It keeps the source and revision of each record, retrieves relevant context in Chinese, and lets you correct or forget a record across sessions.
-
-Give each client a short-lived grant for specific record revisions. Correcting a record removes the previous grant's access to that content.
+Tool use and conversational consent depend on the client and model. PMS checks a single-use preview against current data. It cannot establish who said yes. Grant writes only to a trusted assistant. The database is local and plaintext. A cloud provider can see tool responses. There is no background chat collection or device sync.
 
 [Architecture and schema](docs/architecture.md) · [Client setup](docs/access.md) · [Experiment and benchmark](docs/evaluation.md) · [Product decisions and roadmap](docs/product.md)
 
@@ -49,13 +50,13 @@ From the extracted Windows package run `.\demo.ps1` in PowerShell 7.4+. It uses 
 | --- | --- |
 | [Core](src/core) | SQLite transactions, review state, revision history, deletion markers and project-scoped sqlite-vec retrieval |
 | [Embedding](src/embedding) | WordPiece tokenization, ONNX Runtime and normalized 512-dimensional BGE vectors |
-| [CLI](src/cli) | Windows paths, UTF-8 JSON and explicit approval of record revisions |
-| [MCP](src/mcp) | Read-only stdio adapter, separate fixture and authorized modes, minimal audit |
+| [CLI](src/cli) | Native paths, UTF-8 JSON and explicit approval of record revisions |
+| [MCP](src/mcp) | Scoped stdio tools, single-use previews, separate read-only fixture and minimal audit |
 
 Hybrid search ranks exact matches first and fills remaining slots with nearest neighbors. A similarity score alone does not establish relevance. The tokenizer covers common Chinese and English inputs and accepts up to 510 content tokens.
 
 ## Development
 
-Run `.\tests\repository.ps1` after staging, inspect `git diff --cached`, then run `.\build.ps1 -CleanBuild -Test`. [Windows CI](.github/workflows/windows.yml) checks the tracked files and runs both [CLI](tests/acceptance.ps1) and [MCP](tests/mcp.ps1) tests in temporary databases. No API credentials or external AI clients are needed.
+Run `.\tests\repository.ps1` after staging, inspect `git diff --cached`, then run `.\build.ps1 -CleanBuild -Test`. [Windows and macOS CI](.github/workflows/windows.yml) checks the tracked files and runs both [CLI](tests/acceptance.ps1) and [MCP](tests/mcp.ps1) tests in temporary databases. No API credentials or external AI clients are needed.
 
 Original code is distributed under the [MIT license](LICENSE). See [COMPONENTS.txt](COMPONENTS.txt) for third-party notices and model sources.

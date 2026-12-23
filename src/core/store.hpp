@@ -10,6 +10,12 @@ std::string valid(std::string s, size_t max = 4096);
 std::string identifier(std::string s);
 int positive(const std::string &s, int max = 1000000000);
 
+// The local owner picker and the per-request grant check must agree.
+inline constexpr char shareable[] =
+    "status='active' AND length(confirmed_by)>0 "
+    "AND coalesce(json_extract(detail,'$.sensitivity'),'personal')='personal' "
+    "AND coalesce(json_extract(detail,'$.confidence'),1.0)>=0.75";
+
 struct Store {
     Db &db;
     const Request &r;

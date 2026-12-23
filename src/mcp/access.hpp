@@ -5,6 +5,7 @@
 #include <chrono>
 #include <fstream>
 #include <vector>
+#include <set>
 
 namespace access_control {
 using J = nlohmann::json;
@@ -16,7 +17,12 @@ struct Scope {
 struct Grant {
     fs::path database;
     std::vector<Scope> scopes;
-    std::string client;
+    std::string client, mode, fingerprint;
+    std::set<std::string> projects;
+    bool write = false;
+    bool allows(const std::string &project) const {
+        return mode == "all" || (mode == "projects" && projects.contains(project));
+    }
 };
 
 inline void check(bool ok) {
@@ -36,21 +42,36 @@ inline Grant load(const fs::path &root, const std::string &key) {
     std::ifstream input(file, std::ios::binary);
     auto doc = J::parse(input);
     using namespace std::chrono;
-    check(doc.at("format") == "pms-access/1" && doc.at("enabled") == true &&
+    check((doc.at("format") == "pms-access/1" || doc.at("format") == "pms-access/2") && doc.at("enabled") == true &&
           doc.at("expires").is_number_integer() &&
           doc.at("expires").get<int64_t>() > duration_cast<seconds>(system_clock::now().time_since_epoch()).count());
     Grant g;
     g.client = doc.at("client").get<std::string>();
     check(!g.client.empty() && g.client.size() <= 32 &&
           g.client.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-") == std::string::npos);
-    g.database = pms::wide(doc.at("database").get<std::string>());
+    g.database = pms::filePath(doc.at("database").get<std::string>());
     check(g.database.is_absolute());
+    g.fingerprint = pms::sha256Text(doc.dump());
+    if (doc.at("format") == "pms-access/2") {
+        g.mode = doc.at("mode").get<std::string>();
+        g.write = doc.at("write").get<bool>();
+        if (g.mode == "all")
+            return g;
+        if (g.mode == "projects") {
+            auto &projects = doc.at("projects");
+            check(projects.is_array() && !projects.empty());
+            for (auto &p : projects)
+                check(g.projects.insert(p.get<std::string>()).second);
+            return g;
+        }
+        check(g.mode == "records" && !g.write);
+    }
     auto &scopes = doc.at("scopes");
-    check(scopes.is_array() && !scopes.empty() && scopes.size() <= 8);
+    check(scopes.is_array() && !scopes.empty() && (!g.mode.empty() || scopes.size() <= 8));
     for (auto &s : scopes) {
         Scope scope{s.at("project").get<std::string>(), {}};
         auto &records = s.at("records");
-        check(records.is_array() && !records.empty() && records.size() <= 256);
+        check(records.is_array() && !records.empty() && (!g.mode.empty() || records.size() <= 256));
         for (auto &r : records) {
             auto hash = r.at("sha256").get<std::string>();
             check(hexDigest(hash) && r.at("revision").is_number_integer() &&
@@ -68,8 +89,25 @@ inline J retrieve(pms::Request request, const Grant &grant, pms::ModelSession &m
     auto id = request.get("id");
     std::vector<std::pair<double, J>> ranked;
     int number = 0;
-    for (auto &scope : grant.scopes) {
-        auto prefix = std::to_string(++number) + "/";
+    auto scopes = grant.scopes;
+    // Resolve continuous grants locally. Recheck each pin inside the search transaction.
+    if (grant.mode == "all" || grant.mode == "projects") {
+        pms::Request catalog;
+        catalog.command = "catalog";
+        catalog.db = grant.database;
+        auto snapshot = J::parse(pms::execute(catalog));
+        std::map<std::string, pms::Pins> grouped;
+        for (auto &row : snapshot.at("records")) {
+            auto project = row.at("project").get<std::string>();
+            if (grant.allows(project))
+                grouped[project].emplace(row.at("id").get<std::string>(),
+                    pms::Pin{row.at("revision").get<int>(), row.at("sha256").get<std::string>()});
+        }
+        for (auto &[project, pins] : grouped)
+            scopes.push_back({project, std::move(pins)});
+    }
+    for (auto &scope : scopes) {
+        auto prefix = grant.mode.empty() ? std::to_string(++number) + "/" : scope.project + "@";
         if (request.command == "read") {
             if (!id.starts_with(prefix) || !scope.pins.contains(id.substr(prefix.size())))
                 continue;
@@ -84,6 +122,8 @@ inline J retrieve(pms::Request request, const Grant &grant, pms::ModelSession &m
             check(r.at("revision") == pin.revision && r.at("status") == "active");
             J row = {{"id", prefix + raw}, {"revision", pin.revision}, {"text", r.at("text")},
                      {"basis", r.at("confirmed_by") == "policy:v1" ? "automatic" : "confirmed"}};
+            if (!grant.mode.empty())
+                row["project"] = scope.project;
             if (r.contains("via"))
                 row["via"] = r.at("via");
             double score = r.value("relevance", r.value("cosine", 2.0));

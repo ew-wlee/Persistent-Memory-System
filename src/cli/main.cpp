@@ -1,11 +1,22 @@
 #include "memory.hpp"
-#include <windows.h>
+#include "platform.hpp"
+#include "owner.hpp"
+#include <sstream>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 #include <iostream>
 #include <set>
 using namespace std;
 using namespace pms;
 
-static const char *usage = R"(PMS 0.6.0 | Windows x64 | local only
+static const char *usage = R"(PMS 1.0.0 | Windows x64 / macOS arm64 | local only
+pms connections
+pms connect --client codex|deepseek --scope all|projects [--projects A,B] --hours N [--write] --yes
+pms disconnect --client codex|deepseek --yes
+pms harness
+pms open
+Storage commands:
 pms init [--db FILE]
 pms catalog [--db FILE]
 pms ingest --project P --file conversations.json [--manual]
@@ -22,9 +33,59 @@ pms correct --project P --id ID --revision N --text TEXT --yes
 pms forget --project P --id ID --revision N --yes
 pms reindex --yes
 pms benchmark --project P --query TEXT [--runs 30]
-All commands accept --db FILE and --model DIR. Import defaults to proposed.
+Storage commands accept --db FILE and --model DIR. Import defaults to proposed.
 Use --confirm only for reviewed records in this specific file.
 )";
+// Local owner commands are intentionally outside the MCP tool surface.
+static J connection(int argc, wchar_t **argv) {
+    string command = utf8(argv[1]);
+    Owner owner;
+#ifndef _WIN32
+    umask(0077);
+#endif
+    if (command == "connections" && argc == 2)
+        return owner.handle("status", J::object(), "");
+    if (command == "open" && argc == 2) {
+        openManager("");
+        return {{"opened", true}};
+    }
+    if (command == "harness" && argc == 2)
+        return owner.handle("launch", {{"client", "deepseek"}}, "");
+    bool connect = command == "connect";
+    require(connect || command == "disconnect", "Unexpected arguments");
+    set<string> allowed{"--client", "--yes"};
+    if (connect)
+        allowed.insert({"--scope", "--projects", "--hours", "--write"});
+    map<string,string> options;
+    for (int i = 2; i < argc; ++i) {
+        string key = utf8(argv[i]);
+        require(allowed.erase(key) == 1, "Unexpected or duplicate option");
+        if (key == "--yes" || key == "--write")
+            options[key] = "true";
+        else {
+            require(++i < argc && !wstring_view(argv[i]).starts_with(L"--"), "Missing value");
+            options[key] = utf8(argv[i]);
+        }
+    }
+    require(options.contains("--yes") && options.contains("--client"), "Client and explicit consent required");
+    J input = {{"client", options.at("--client")}};
+    if (!connect)
+        return owner.handle("revoke", input, "");
+    auto scope = options["--scope"];
+    require(scope == "all" || scope == "projects", "Select all or projects");
+    require((scope == "projects") == options.contains("--projects"), "Check project selection");
+    input["mode"] = scope;
+    input["hours"] = positive(options["--hours"], 2160);
+    input["write"] = options.contains("--write");
+    if (scope == "projects") {
+        auto names = options.at("--projects");
+        require(!names.empty() && names.back() != ',', "Missing project");
+        istringstream projects(names);
+        for (string name; getline(projects, name, ',');)
+            input["projects"].push_back(identifier(name));
+    }
+    return owner.handle("connect", input, "");
+}
 static Request parse(int argc, wchar_t **argv) {
     Request r;
     r.command = utf8(argv[1]);
@@ -67,21 +128,15 @@ static Request parse(int argc, wchar_t **argv) {
         if (allowed.contains(k) && !r.has(k) && !(r.command == "review" && string_view(k) == "id"))
             throw runtime_error(string("Required: --") + k);
     if (r.has("db"))
-        r.db = wide(r.get("db"));
-    else {
-        auto home = _wgetenv(L"LOCALAPPDATA");
-        if (!home || wstring_view(home).find(L"#!sandbox") != wstring_view::npos)
-            throw runtime_error("No persistent LOCALAPPDATA in sandbox. Specify --db explicitly.");
-        r.db = fs::path(home) / "PMS" / "database" / "memory.sqlite3";
-    }
-    wchar_t path[32768];
-    if (!GetModuleFileNameW(nullptr, path, 32768))
-        throw runtime_error("Cannot locate executable");
-    r.model = r.has("model") ? fs::path(wide(r.get("model"))) : fs::path(path).parent_path() / "model";
+        r.db = filePath(r.get("db"));
+    else
+        r.db = dataRoot() / "database" / "memory.sqlite3";
+    r.model = r.has("model") ? filePath(r.get("model")) : programDir() / "model";
     r.db = fs::absolute(r.db);
     return r;
 }
 int wmain(int argc, wchar_t **argv) {
+#ifdef _WIN32
     struct Console {
         UINT previous = GetConsoleOutputCP();
         Console() {
@@ -96,15 +151,22 @@ int wmain(int argc, wchar_t **argv) {
             }
         }
     } console;
+#endif
     if (argc < 2 || wstring_view(argv[1]) == L"--help") {
         cout << usage;
         return argc < 2 ? 2 : 0;
     }
     try {
-        cout << execute(parse(argc, argv)) << '\n';
+        static const set<string> local{"connect","disconnect","connections","open","harness"};
+        if (local.contains(utf8(argv[1])))
+            cout << connection(argc, argv).dump() << '\n';
+        else
+            cout << execute(parse(argc, argv)) << '\n';
         return 0;
     } catch (const exception &e) {
         cerr << "PMS: " << e.what() << '\n';
         return 1;
     }
 }
+
+PMS_ENTRY(wmain)
