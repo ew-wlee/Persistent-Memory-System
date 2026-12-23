@@ -23,10 +23,10 @@ done < dependencies.lock
 build_target() (
     arch=$1
     tree=$2
-    cmake -S . -B "$tree" -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_BUILD_TYPE=Release \
+    cmake -S . -B "$tree/obj" -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PWD/$tree/PMS"
-    cmake --build "$tree" --parallel 3
-    cmake --install "$tree"
+    cmake --build "$tree/obj" --parallel 3
+    cmake --install "$tree/obj"
     cd "$tree/PMS"
     lib=libonnxruntime.1.21.0.dylib
     install_name_tool -id "@loader_path/$lib" "$lib"
